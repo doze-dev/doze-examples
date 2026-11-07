@@ -2,3 +2,6 @@
 .doze/
 node_modules/
 dist/
+.venv/
+__pycache__/
+.ruff_cache/

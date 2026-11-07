@@ -5,6 +5,10 @@ export interface Product {
   sku: string; name: string; description: string; category: string;
   unit: string; price_pence: number; stock: number;
 }
+export interface Suggestion {
+  sku: string; name: string; unit: string; price_pence: number;
+  reason: "bought together" | "same aisle"; orders?: number;
+}
 export interface User { id: string; email: string; name: string }
 export interface Item { sku: string; name: string; unit: string; price_pence: number; qty: number }
 export interface Basket { items: Item[] | null; total_pence: number }
@@ -34,6 +38,7 @@ export const api = {
   categories: () => call<Category[]>("GET", "/categories"),
   products: (q: string, category: string) =>
     call<Product[]>("GET", `/products?${new URLSearchParams({ q, category })}`),
+  goesWith: (sku: string) => call<Suggestion[]>("GET", `/products/${encodeURIComponent(sku)}/recommendations?limit=8`),
   imageUrl: (sku: string) => `/api/products/${encodeURIComponent(sku)}/image`,
 
   me: () => call<User>("GET", "/me"),

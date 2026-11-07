@@ -3,7 +3,7 @@
 Larder is a made-up online grocer: *groceries at your door within the hour*.
 It is a monorepo of small services split by business domain, the shape most
 real backends end up in, and it runs on your machine from one
-[`doze.hcl`](doze.hcl): Postgres, Valkey, Kafka, S3, SQS and a mail catcher,
+[`doze.hcl`](doze.hcl): Postgres, Redis, Kafka, S3, SQS and a mail catcher,
 as native processes, with no Docker.
 
 ```
@@ -12,14 +12,15 @@ Requests
   browser ──► storefront ──► gateway ──┬──► identity          sessions
               (Vite /api      │        ├──► catalog ──► S3     products, search, images
                proxy)         │        ├──► orders ───► catalog (reserve stock)
-                              ▼        └──► fulfilment        receipts
-                           Valkey
+                              ▼        ├──► recommendations ─► Redis, catalog
+                           Redis       └──► fulfilment        receipts
                          (rate limits)
 
 Events, on Kafka
 
   identity  ── users.signed-up ───►  notifications ──► Mailpit
-  orders    ── orders.placed ─────►  payments (charges the card; Valkey idempotency keys)
+  orders    ── orders.placed ─────►  payments (charges the card; Redis idempotency keys)
+                                     recommendations (counts what is bought together)
                                      notifications
   payments  ── payments.settled ──►  orders (paid)
                                      fulfilment ──► SQS pick-lists ──► packed, S3 receipt,
@@ -27,7 +28,7 @@ Events, on Kafka
   payments  ── payments.failed ───►  orders (stock back on the shelf)
                                      notifications
 
-Each Go service owns one Postgres schema and connects as its own role.
+Each service with data owns one Postgres schema and connects as its own role.
 ```
 
 | | | Owns |
@@ -36,16 +37,27 @@ Each Go service owns one Postgres schema and connects as its own role.
 | [`services/catalog`](services/catalog) | Go | products, prices, stock, full-text search, images in S3 |
 | [`services/orders`](services/orders) | Go | basket, checkout, order status; publishes `orders.placed` |
 | [`services/payments`](services/payments) | Go | charges, refunds, a double-entry ledger; card numbers ending `0002` are declined |
-| [`services/fulfilment`](services/fulfilment) | Go | pick lists on SQS, receipts in S3, hands orders to the driver |
+| [`services/fulfilment`](services/fulfilment) | Python | pick lists on SQS, receipts in S3, hands orders to the driver |
+| [`services/recommendations`](services/recommendations) | Python | "goes well with": co-purchase counts in Postgres, cached in Redis |
 | [`services/notifications`](services/notifications) | TypeScript, bun | welcome, order and payment-failed emails |
 | [`apps/gateway`](apps/gateway) | Go | the public `/api`: sessions, rate limits, routing |
 | [`apps/storefront`](apps/storefront) | React, Vite, bun | the shop |
-| [`platform`](platform) | Go library | config, logging, HTTP server, Postgres, Kafka, AWS, the event contracts |
+| [`platform`](platform) | Go library | config, logging, HTTP server, Postgres, Kafka, AWS, the event contracts, the migration runner |
+
+**Languages.** Go for the core services and the gateway, Python for
+fulfilment (an operations team's boto3 code) and recommendations (a data
+team's), TypeScript for notifications and the storefront. That is how a
+large organisation ends up: each team picks what it knows, and what holds
+it together is the contracts, not a shared language. Kafka topics carry
+JSON (`platform/events` is the reference), services talk HTTP, and doze.hcl
+wires all three languages the same way.
 
 ## Run it
 
-You need [doze](https://doze.nerdmenot.in), Go and bun. The versions this repo
-is tested with are pinned in [`../.prototools`](../.prototools).
+You need [doze](https://doze.nerdmenot.in), Go, bun, Python and uv. The
+versions this repo is tested with are pinned in
+[`../.prototools`](../.prototools); `proto install` sets them all up. The
+Python services are uv projects; doze runs `uv sync` for you.
 
 ```sh
 cd larder
@@ -107,6 +119,15 @@ aws --endpoint-url http://localhost:4566 s3 ls s3://receipts/receipts/
 aws --endpoint-url http://localhost:4566 sqs list-queues
 ```
 
+**Goes well with.** On a fresh stack recommendations has no history, so it
+suggests from the same aisle. Place a couple of orders that share a product
+and ask again: the products bought with it come first, counted, and the
+basket page shows them.
+
+```sh
+curl -s localhost:8000/api/products/BK-SOU-1/recommendations
+```
+
 **The books balance.** payments keeps a double-entry ledger. Refund an order
 (the Idempotency-Key makes a retry safe: send it twice, get one refund) and
 look again:
@@ -120,8 +141,8 @@ curl -s -X POST -H "Idempotency-Key: $(uuidgen)" localhost:8004/payments/<order 
 tables, and nobody else's:
 
 ```sh
-psql "postgres://orders:orders@localhost:5432/db" -c '\dt'     # orders' five tables
-psql "postgres://orders:orders@localhost:5432/db" -c 'select * from identity.users'
+psql "postgres://orders:orders@localhost:5432/postgres" -c '\dt'     # orders' five tables
+psql "postgres://orders:orders@localhost:5432/postgres" -c 'select * from identity.users'
 # ERROR:  permission denied for schema identity
 ```
 
@@ -133,14 +154,15 @@ runs before the service next starts.
 **Leave it alone.** After two minutes with nothing connected, the storefront
 and the gateway go to sleep, and then identity, which only the gateway uses;
 the next request wakes them in order. The Kafka consumers (orders, payments,
-fulfilment, notifications) stay up, because no request would ever wake them,
-and so does what they reference: an awake app holds its dependencies, which
-is why catalog stays up for orders. `doze status` shows who holds what.
+fulfilment, recommendations, notifications) stay up, because no request would
+ever wake them, and so does what they reference: an awake app holds its
+dependencies, which is why catalog stays up for orders and recommendations.
+`doze status` shows who holds what.
 
 ## How it is wired
 
 Everything a service needs reaches it as an environment variable in
-`doze.hcl`, written as a reference: `module.events.address`,
+`doze.hcl`, written as a reference: `module.kafka.address`,
 `app.catalog.url`, `service.mailpit.address`. Each reference is also an edge,
 so doze starts things in the right order and can draw the dependency map.
 Nothing in the code knows it is running under doze; in production the same

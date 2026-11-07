@@ -1,6 +1,6 @@
 // gateway is Larder's one public door. The storefront calls /api/...; the
 // gateway checks the session cookie with identity, rate-limits each client in
-// Valkey, and forwards to the service that owns the answer. Services never
+// Redis, and forwards to the service that owns the answer. Services never
 // see the cookie, only who it belongs to.
 package main
 
@@ -19,10 +19,12 @@ import (
 const cookieName = "larder_session"
 
 type gateway struct {
-	identity, catalog, orders, fulfilment *httputil.ReverseProxy
-	identityURL                           string
-	cache                                 *redis.Client
-	client                                *http.Client
+	// One reverse proxy per service behind the gateway.
+	identity, catalog, orders   *httputil.ReverseProxy
+	fulfilment, recommendations *httputil.ReverseProxy
+	identityURL                 string
+	cache                       *redis.Client
+	client                      *http.Client
 }
 
 func main() {
@@ -31,13 +33,14 @@ func main() {
 	defer stop()
 
 	g := &gateway{
-		identity:    upstream(platform.MustEnv("IDENTITY_URL")),
-		catalog:     upstream(platform.MustEnv("CATALOG_URL")),
-		orders:      upstream(platform.MustEnv("ORDERS_URL")),
-		fulfilment:  upstream(platform.MustEnv("FULFILMENT_URL")),
-		identityURL: platform.MustEnv("IDENTITY_URL"),
-		cache:       redis.NewClient(&redis.Options{Addr: platform.MustEnv("VALKEY_ADDR")}),
-		client:      &http.Client{Timeout: 10 * time.Second},
+		identity:        upstream(platform.MustEnv("IDENTITY_URL")),
+		catalog:         upstream(platform.MustEnv("CATALOG_URL")),
+		orders:          upstream(platform.MustEnv("ORDERS_URL")),
+		fulfilment:      upstream(platform.MustEnv("FULFILMENT_URL")),
+		recommendations: upstream(platform.MustEnv("RECOMMENDATIONS_URL")),
+		identityURL:     platform.MustEnv("IDENTITY_URL"),
+		cache:           redis.NewClient(&redis.Options{Addr: platform.MustEnv("REDIS_ADDR")}),
+		client:          &http.Client{Timeout: 10 * time.Second},
 	}
 
 	mux := http.NewServeMux()
@@ -46,6 +49,7 @@ func main() {
 	mux.Handle("GET /api/products", g.catalog)
 	mux.Handle("GET /api/products/{sku}", g.catalog)
 	mux.Handle("GET /api/products/{sku}/image", g.catalog)
+	mux.Handle("GET /api/products/{sku}/recommendations", g.recommendations)
 	// Accounts.
 	mux.Handle("POST /api/users", g.identity)
 	mux.HandleFunc("POST /api/sessions", g.signIn)

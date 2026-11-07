@@ -60,7 +60,7 @@ var (
 
 const idempotencyTTL = 24 * time.Hour
 
-// once runs do at most once per key, remembering its JSON result in Valkey
+// once runs do at most once per key, remembering its JSON result in Redis
 // for a day. A repeat gets the remembered result and replayed = true. If do
 // fails the key is let go, so the caller can try again.
 func (s *server) once(ctx context.Context, key string, do func() (any, error)) (result []byte, replayed bool, err error) {

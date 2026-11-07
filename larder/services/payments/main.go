@@ -71,7 +71,7 @@ func main() {
 
 	s := &server{
 		db:     db,
-		cache:  redis.NewClient(&redis.Options{Addr: platform.MustEnv("VALKEY_ADDR")}),
+		cache:  redis.NewClient(&redis.Options{Addr: platform.MustEnv("REDIS_ADDR")}),
 		events: producer,
 		log:    log,
 	}

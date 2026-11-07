@@ -4,7 +4,6 @@ use (
 	./apps/gateway
 	./platform
 	./services/catalog
-	./services/fulfilment
 	./services/identity
 	./services/orders
 	./services/payments

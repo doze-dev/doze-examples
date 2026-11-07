@@ -15,8 +15,8 @@ import (
 // Generous for a person browsing, tight for a script hammering checkout.
 const requestsPerMinute = 600
 
-// rateLimit counts requests per client per minute in Valkey, so the limit
-// holds across however many gateways run. If Valkey is unreachable the
+// rateLimit counts requests per client per minute in Redis, so the limit
+// holds across however many gateways run. If Redis is unreachable the
 // request goes through: a cache outage should not close the shop.
 func (g *gateway) rateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

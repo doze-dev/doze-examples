@@ -1,7 +1,8 @@
 # Larder — groceries at your door within the hour.
 #
-# Six services, a gateway and a web shop, on Postgres, Valkey, Kafka and AWS,
-# all from this one file: no Docker, no compose file, no scripts.
+# Seven services in Go, Python and TypeScript, a gateway and a web shop, on
+# Postgres, Redis, Kafka and AWS, all from this one file: no Docker, no
+# compose file, no scripts.
 #
 #   doze up                         from this directory
 #   doze task seed-catalog          once, to stock the shelves
@@ -28,7 +29,7 @@ defaults {
 # One Postgres server, one database, and a role and schema per service: each
 # service connects as itself and can only touch its own tables. The schema
 # shares the role's name, so the default search_path finds it unqualified.
-module postgres "db" {
+module postgres "postgres" {
   version = 18
   port    = 5432
 
@@ -36,22 +37,26 @@ module postgres "db" {
   role "catalog" { password = "catalog" }
   role "orders" { password = "orders" }
   role "payments" { password = "payments" }
+  role "recommendations" { password = "recommendations" }
 
   schema "identity" { owner = "identity" }
   schema "catalog" { owner = "catalog" }
   schema "orders" { owner = "orders" }
   schema "payments" { owner = "payments" }
+  schema "recommendations" { owner = "recommendations" }
 }
 
-# Rate limits (gateway) and idempotency keys (payments).
-module valkey "cache" {
+# Valkey, the open-source fork of Redis: same protocol, so every Redis client
+# works. Rate limits (gateway), idempotency keys (payments), cached
+# suggestions (recommendations).
+module valkey "redis" {
   version = 9
   port    = 6379
 }
 
 # The topics are the contracts between services, so they are declared here
 # rather than created by whichever client happens to write first.
-module kafka "events" {
+module kafka "kafka" {
   version            = 4
   port               = 9092
   auto_create_topics = false
@@ -63,7 +68,7 @@ module kafka "events" {
 }
 
 # S3 and SQS behind one local endpoint, with its console at /_console.
-module aws "cloud" {
+module aws "aws" {
   port = 4566
 
   bucket "product-images" {}
@@ -93,31 +98,38 @@ service "mailpit" {
 
 # ── tasks ─────────────────────────────────────────────────────────────────
 
-# Each service migrates its own schema, as its own role. A task runs before
-# the app that lists it in `after`, and again only when its .sql files change.
+# Each service migrates its own schema, as its own role, with the same small
+# runner whatever language the service is in. A task runs before the app that
+# lists it in `after`, and again only when its .sql files change.
 
 task "migrate-identity" {
   run    = "go run ./platform/cmd/migrate services/identity/migrations"
   inputs = ["services/identity/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://identity:identity@${module.db.address}/db?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://identity:identity@${module.postgres.address}/postgres?sslmode=disable" }
 }
 
 task "migrate-catalog" {
   run    = "go run ./platform/cmd/migrate services/catalog/migrations"
   inputs = ["services/catalog/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://catalog:catalog@${module.db.address}/db?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://catalog:catalog@${module.postgres.address}/postgres?sslmode=disable" }
 }
 
 task "migrate-orders" {
   run    = "go run ./platform/cmd/migrate services/orders/migrations"
   inputs = ["services/orders/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://orders:orders@${module.db.address}/db?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://orders:orders@${module.postgres.address}/postgres?sslmode=disable" }
 }
 
 task "migrate-payments" {
   run    = "go run ./platform/cmd/migrate services/payments/migrations"
   inputs = ["services/payments/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://payments:payments@${module.db.address}/db?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://payments:payments@${module.postgres.address}/postgres?sslmode=disable" }
+}
+
+task "migrate-recommendations" {
+  run    = "go run ./platform/cmd/migrate services/recommendations/migrations"
+  inputs = ["services/recommendations/migrations/*.sql"]
+  env    = { DATABASE_URL = "postgres://recommendations:recommendations@${module.postgres.address}/postgres?sslmode=disable" }
 }
 
 # Demo products. Only when asked: `doze task seed-catalog`.
@@ -125,14 +137,26 @@ task "seed-catalog" {
   run    = "go run ./platform/cmd/migrate services/catalog/seed"
   manual = true
   after  = [task.migrate-catalog]
-  env    = { DATABASE_URL = "postgres://catalog:catalog@${module.db.address}/db?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://catalog:catalog@${module.postgres.address}/postgres?sslmode=disable" }
 }
 
-# node_modules follows the lockfile: reinstalled only when it changes.
+# Dependencies follow the lockfiles: installed again only when one changes.
 task "install-notifications" {
   dir    = "services/notifications"
   run    = "bun install --frozen-lockfile"
   inputs = ["package.json", "bun.lock"]
+}
+
+task "install-fulfilment" {
+  dir    = "services/fulfilment"
+  run    = "uv sync --frozen"
+  inputs = ["pyproject.toml", "uv.lock"]
+}
+
+task "install-recommendations" {
+  dir    = "services/recommendations"
+  run    = "uv sync --frozen"
+  inputs = ["pyproject.toml", "uv.lock"]
 }
 
 task "install-storefront" {
@@ -152,8 +176,8 @@ app "identity" {
   after = [task.migrate-identity]
 
   env = {
-    DATABASE_URL  = "postgres://identity:identity@${module.db.address}/db?sslmode=disable"
-    KAFKA_BROKERS = module.events.address
+    DATABASE_URL  = "postgres://identity:identity@${module.postgres.address}/postgres?sslmode=disable"
+    KAFKA_BROKERS = module.kafka.address
   }
 }
 
@@ -166,8 +190,8 @@ app "catalog" {
   after = [task.migrate-catalog]
 
   env = {
-    DATABASE_URL     = "postgres://catalog:catalog@${module.db.address}/db?sslmode=disable"
-    AWS_ENDPOINT_URL = module.cloud.url
+    DATABASE_URL     = "postgres://catalog:catalog@${module.postgres.address}/postgres?sslmode=disable"
+    AWS_ENDPOINT_URL = module.aws.url
     IMAGES_BUCKET    = "product-images"
   }
 }
@@ -183,8 +207,8 @@ app "orders" {
   sleep = "never" # it consumes Kafka: no request would ever wake it
 
   env = {
-    DATABASE_URL  = "postgres://orders:orders@${module.db.address}/db?sslmode=disable"
-    KAFKA_BROKERS = module.events.address
+    DATABASE_URL  = "postgres://orders:orders@${module.postgres.address}/postgres?sslmode=disable"
+    KAFKA_BROKERS = module.kafka.address
     CATALOG_URL   = app.catalog.url
   }
 }
@@ -200,26 +224,53 @@ app "payments" {
   sleep = "never"
 
   env = {
-    DATABASE_URL  = "postgres://payments:payments@${module.db.address}/db?sslmode=disable"
-    KAFKA_BROKERS = module.events.address
-    VALKEY_ADDR   = module.cache.address
+    DATABASE_URL  = "postgres://payments:payments@${module.postgres.address}/postgres?sslmode=disable"
+    KAFKA_BROKERS = module.kafka.address
+    REDIS_ADDR    = module.redis.address
   }
 }
 
 # Paid orders become pick lists on SQS; packed orders get a receipt in S3.
+# Python, with boto3.
 app "fulfilment" {
-  run   = "go run ./services/fulfilment"
-  watch = ["services/fulfilment/**/*.go", "platform/**/*.go"]
+  dir   = "services/fulfilment"
+  run   = "uv run --frozen python -m fulfilment"
+  watch = ["fulfilment/*.py"]
   port  = 8005
   ready = http("/healthz")
+  after = [task.install-fulfilment]
   sleep = "never"
 
   env = {
-    KAFKA_BROKERS    = module.events.address
-    AWS_ENDPOINT_URL = module.cloud.url
+    KAFKA_BROKERS    = module.kafka.address
+    AWS_ENDPOINT_URL = module.aws.url
     PICK_LISTS_QUEUE = "pick-lists"
     RECEIPTS_BUCKET  = "receipts"
     ORDERS_URL       = app.orders.url
+
+    # boto3 takes its credentials from the environment; doze's AWS accepts any.
+    AWS_ACCESS_KEY_ID     = "larder"
+    AWS_SECRET_ACCESS_KEY = "larder"
+    AWS_DEFAULT_REGION    = "eu-west-2"
+  }
+}
+
+# "Goes well with": co-purchases counted from orders.placed, cached in Redis.
+# Python, the way a data team would own it.
+app "recommendations" {
+  dir   = "services/recommendations"
+  run   = "uv run --frozen python -m recommendations"
+  watch = ["recommendations/*.py"]
+  port  = 8006
+  ready = http("/healthz")
+  after = [task.migrate-recommendations, task.install-recommendations]
+  sleep = "never"
+
+  env = {
+    DATABASE_URL  = "postgres://recommendations:recommendations@${module.postgres.address}/postgres?sslmode=disable"
+    KAFKA_BROKERS = module.kafka.address
+    REDIS_ADDR    = module.redis.address
+    CATALOG_URL   = app.catalog.url
   }
 }
 
@@ -232,14 +283,14 @@ app "notifications" {
   after = [task.install-notifications]
 
   env = {
-    KAFKA_BROKERS = module.events.address
+    KAFKA_BROKERS = module.kafka.address
     SMTP_ADDR     = service.mailpit.address
   }
 }
 
 # ── apps ──────────────────────────────────────────────────────────────────
 
-# The public API. Checks sessions with identity, rate-limits in Valkey and
+# The public API. Checks sessions with identity, rate-limits in Redis and
 # forwards /api/... to the service that owns the answer.
 app "gateway" {
   run   = "go run ./apps/gateway"
@@ -248,11 +299,12 @@ app "gateway" {
   ready = http("/healthz")
 
   env = {
-    IDENTITY_URL   = app.identity.url
-    CATALOG_URL    = app.catalog.url
-    ORDERS_URL     = app.orders.url
-    FULFILMENT_URL = app.fulfilment.url
-    VALKEY_ADDR    = module.cache.address
+    IDENTITY_URL        = app.identity.url
+    CATALOG_URL         = app.catalog.url
+    ORDERS_URL          = app.orders.url
+    FULFILMENT_URL      = app.fulfilment.url
+    RECOMMENDATIONS_URL = app.recommendations.url
+    REDIS_ADDR          = module.redis.address
   }
 }
 

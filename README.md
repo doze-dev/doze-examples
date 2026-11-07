@@ -5,6 +5,6 @@ Clone one, `cd` in, `doze up`.
 
 | Example | What it is |
 |---|---|
-| [`larder/`](larder/) | An online grocery service: a monorepo of Go services split by domain (identity, catalog, orders, payments, fulfilment), a TypeScript notifications service, a gateway and a React storefront, on Postgres, Valkey, Kafka and AWS. |
+| [`larder/`](larder/) | An online grocery service: a monorepo of services split by domain, in Go (identity, catalog, orders, payments), Python (fulfilment, recommendations) and TypeScript (notifications), with a gateway and a React storefront, on Postgres, Valkey, Kafka and AWS. |
 
 Tool versions for every example are pinned in `.prototools`; `proto install` sets them up.

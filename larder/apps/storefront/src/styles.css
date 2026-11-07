@@ -49,3 +49,9 @@ tr.total td { font-weight: 600; border-bottom: 0; }
 .status.payment-failed { background: #f7d4d1; }
 .timeline { padding-left: 1.2rem; }
 .timeline li { margin-bottom: 0.5rem; }
+.goes-with { margin: 1.5rem 0; }
+.goes-with h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.goes-with ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.goes-with li { display: flex; align-items: center; gap: 0.6rem; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem; }
+.goes-with img { width: 56px; height: 42px; border-radius: 4px; }
+.goes-with li div { flex: 1; font-size: 0.9rem; }

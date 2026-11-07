@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { api, pounds, type Basket } from "../api";
+import { useEffect, useState } from "react";
+import { api, pounds, type Basket, type Suggestion } from "../api";
 import { go } from "../App";
 
 interface Props {
@@ -53,6 +53,7 @@ export function BasketPage({ basket, setBasket }: Props) {
           </tr>
         </tbody>
       </table>
+      <GoesWellWith basket={basket} add={(sku) => setQty(sku, 1)} />
       <form onSubmit={checkout}>
         <label>
           Card number
@@ -63,5 +64,40 @@ export function BasketPage({ basket, setBasket }: Props) {
         <button disabled={busy}>{busy ? "Placing order…" : `Pay ${pounds(basket.total_pence)}`}</button>
       </form>
     </div>
+  );
+}
+
+// GoesWellWith suggests what to add, from the recommendations service, for
+// the item most recently put in the basket.
+function GoesWellWith({ basket, add }: { basket: Basket; add: (sku: string) => void }) {
+  const items = basket.items ?? [];
+  const latest = items.at(-1)?.sku;
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+
+  useEffect(() => {
+    if (!latest) return;
+    api.goesWith(latest).then(setSuggestions, () => setSuggestions([]));
+  }, [latest]);
+
+  const fresh = suggestions.filter((s) => !items.some((i) => i.sku === s.sku)).slice(0, 4);
+  if (fresh.length === 0) return null;
+  return (
+    <section className="goes-with">
+      <h3>Goes well with {items.at(-1)?.name}</h3>
+      <ul>
+        {fresh.map((s) => (
+          <li key={s.sku}>
+            <img src={api.imageUrl(s.sku)} alt="" />
+            <div>
+              <strong>{s.name}</strong>
+              <div className="muted">
+                {pounds(s.price_pence)} · {s.reason === "bought together" ? `bought together ${s.orders}×` : "same aisle"}
+              </div>
+            </div>
+            <button onClick={() => add(s.sku)}>Add</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
