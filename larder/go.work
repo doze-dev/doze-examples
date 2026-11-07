@@ -1,0 +1,11 @@
+go 1.27.3
+
+use (
+	./apps/gateway
+	./platform
+	./services/catalog
+	./services/fulfilment
+	./services/identity
+	./services/orders
+	./services/payments
+)

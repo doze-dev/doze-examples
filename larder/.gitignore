@@ -1,0 +1,4 @@
+# doze keeps data, logs and state here; doze.lock is committed.
+.doze/
+node_modules/
+dist/

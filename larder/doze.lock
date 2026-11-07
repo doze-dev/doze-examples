@@ -1,0 +1,59 @@
+engines:
+    postgres:
+        "18":
+            resolved: 18.6.0
+            source: mirror
+            hashes:
+                aarch64-apple-darwin: sha256:f112ac9333c1b18ad911d169843f4bf57b64f7e0b88b7ebef655fda79c48d192
+    valkey:
+        "9":
+            resolved: 9.1.1
+            source: mirror
+            hashes:
+                aarch64-apple-darwin: sha256:2906e1ef45f8ac0315e48d06257f4fa1bbf3e5b6942f145aeaad5620d2308988
+modules:
+    doze/aws:
+        version: 0.1.1
+        protocol: 1
+        hashes:
+            aarch64-apple-darwin: sha256:10edd75a23bb969559bb65ea4191f92edfcad1cd52e2d506c48af9d538ccb9e3
+            aarch64-unknown-linux-gnu: sha256:9a986d2836ee746bbc370539978bfd37c34aa8b7650277228f9f240f66c1f1b7
+            x86_64-unknown-linux-gnu: sha256:dd0fd25000e0cf5514650b53f67acc3821b45c8140dc3b3caa1921631c93d02d
+    doze/kafka:
+        version: 0.1.1
+        protocol: 1
+        engines:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+        hashes:
+            aarch64-apple-darwin: sha256:c5dfcbf911517ac8718aac8f7f9f94fceb473a4482cad37abf68ec4472c71ed6
+            aarch64-unknown-linux-gnu: sha256:644d99d060ea0878c47f4b8a6dab5ab2bbc6d73462a0fe3576aaec056c33b184
+            x86_64-unknown-linux-gnu: sha256:eaf11bab449e281be6483cf18586502ffef2b4db6c5426db5fbe01ce02cc4640
+    doze/postgres:
+        version: 0.2.4
+        protocol: 1
+        engines:
+            - "14"
+            - "15"
+            - "16"
+            - "17"
+            - "18"
+        hashes:
+            aarch64-apple-darwin: sha256:a07134d07cf988862f5b2d1a288cc43a40ace5b96e88e190b5d66ca8b207b89a
+            aarch64-unknown-linux-gnu: sha256:f29c48e5dab175d6f1b2991f274e2e5aedb55a9993eff90128feb423380fd2a2
+            x86_64-unknown-linux-gnu: sha256:7c920599a5a52f4ed4306963797e88de7ed6beb0be130b8b1039f7c7d0354f68
+    doze/valkey:
+        version: 0.2.1
+        protocol: 1
+        engines:
+            - "8"
+            - "9"
+        hashes:
+            aarch64-apple-darwin: sha256:4d4ccc27eafeced61dc6597fb9089fac8ab64803dbf4d67e01f98fc52e987f13
+            aarch64-unknown-linux-gnu: sha256:f800301cfc0427474587d20cbee3387613593dda3cfc7819e9961e4b0f6a42b4
+            x86_64-unknown-linux-gnu: sha256:d06d41ea23051a8310dee5ad94bce2c6c06f0912c9bf3360fd73402d2fdac458
+downloads:
+    https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-darwin-arm64.tar.gz:
+        sha256: sha256:9ebb052f1df754b895d4490d6823756a82c841b1b27fd843971cb2d4f3f3c132
