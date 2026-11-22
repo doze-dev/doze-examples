@@ -192,6 +192,7 @@ app "catalog" {
   env = {
     DATABASE_URL     = "postgres://catalog:catalog@${module.postgres.address}/postgres?sslmode=disable"
     AWS_ENDPOINT_URL = module.aws.url
+    AWS_REGION       = "us-east-1" # where the aws module makes the buckets
     IMAGES_BUCKET    = "product-images"
   }
 }
@@ -249,9 +250,11 @@ app "fulfilment" {
     ORDERS_URL       = app.orders.url
 
     # boto3 takes its credentials from the environment; doze's AWS accepts any.
+    # The region is the one the aws module creates the queue and buckets in
+    # (doze's default, us-east-1): queues are regional, as on AWS.
     AWS_ACCESS_KEY_ID     = "larder"
     AWS_SECRET_ACCESS_KEY = "larder"
-    AWS_DEFAULT_REGION    = "eu-west-2"
+    AWS_DEFAULT_REGION    = "us-east-1"
   }
 }
 
