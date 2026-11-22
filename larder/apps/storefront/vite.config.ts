@@ -10,6 +10,8 @@ export default defineConfig({
     host: process.env.HOST ?? "127.0.0.1",
     port: Number(process.env.PORT ?? 5173),
     strictPort: true,
+    // Vite answers only hosts it knows; the shop is opened at storefront.larder.doze.
+    allowedHosts: [".doze"],
     proxy: {
       "/api": { target: process.env.GATEWAY_URL ?? "http://127.0.0.1:8000", xfwd: true },
     },
