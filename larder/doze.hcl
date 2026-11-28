@@ -20,7 +20,8 @@ defaults {
   sleep = "2m"
   names = var.names
 
-  # The first `go run` of each service compiles it; later starts are quick.
+  # The first build of each Go service compiles it with its modules; later
+  # builds are quick, and a start with nothing changed builds nothing.
   ready_timeout = "3m"
 }
 
@@ -165,15 +166,50 @@ task "install-storefront" {
   inputs = ["package.json", "bun.lock"]
 }
 
+# Each Go program is built once into .doze/bin and run from there: no `go run`
+# parent waiting beside it, and no compile check on every wake. A build runs
+# again only when its sources change (or the program is gone), and the app's
+# `watch` lists the same files, so an edit still rebuilds and restarts it.
+
+task "build-identity" {
+  run     = "go build -o .doze/bin/identity ./services/identity"
+  inputs  = ["go.work", "services/identity/go.*", "services/identity/**/*.go", "platform/go.*", "platform/**/*.go"]
+  outputs = [".doze/bin/identity"]
+}
+
+task "build-catalog" {
+  run     = "go build -o .doze/bin/catalog ./services/catalog"
+  inputs  = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "platform/go.*", "platform/**/*.go"]
+  outputs = [".doze/bin/catalog"]
+}
+
+task "build-orders" {
+  run     = "go build -o .doze/bin/orders ./services/orders"
+  inputs  = ["go.work", "services/orders/go.*", "services/orders/**/*.go", "platform/go.*", "platform/**/*.go"]
+  outputs = [".doze/bin/orders"]
+}
+
+task "build-payments" {
+  run     = "go build -o .doze/bin/payments ./services/payments"
+  inputs  = ["go.work", "services/payments/go.*", "services/payments/**/*.go", "platform/go.*", "platform/**/*.go"]
+  outputs = [".doze/bin/payments"]
+}
+
+task "build-gateway" {
+  run     = "go build -o .doze/bin/gateway ./apps/gateway"
+  inputs  = ["go.work", "apps/gateway/go.*", "apps/gateway/**/*.go", "platform/go.*", "platform/**/*.go"]
+  outputs = [".doze/bin/gateway"]
+}
+
 # ── services, by domain ───────────────────────────────────────────────────
 
 # Customers, sign-in and sessions. Publishes users.signed-up.
 app "identity" {
-  run   = "go run ./services/identity"
-  watch = ["services/identity/**/*.go", "platform/**/*.go"]
+  run   = ".doze/bin/identity"
+  watch = ["go.work", "services/identity/go.*", "services/identity/**/*.go", "platform/go.*", "platform/**/*.go"]
   port  = 8001
   ready = http("/healthz")
-  after = [task.migrate-identity]
+  after = [task.migrate-identity, task.build-identity]
 
   env = {
     DATABASE_URL  = "postgres://identity:identity@${module.postgres.address}/postgres?sslmode=disable"
@@ -183,11 +219,11 @@ app "identity" {
 
 # Products, prices, stock and search; product images in S3.
 app "catalog" {
-  run   = "go run ./services/catalog"
-  watch = ["services/catalog/**/*.go", "platform/**/*.go"]
+  run   = ".doze/bin/catalog"
+  watch = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "platform/go.*", "platform/**/*.go"]
   port  = 8002
   ready = http("/healthz")
-  after = [task.migrate-catalog]
+  after = [task.migrate-catalog, task.build-catalog]
 
   env = {
     DATABASE_URL     = "postgres://catalog:catalog@${module.postgres.address}/postgres?sslmode=disable"
@@ -200,11 +236,11 @@ app "catalog" {
 # Basket, checkout and an order's life. Reserves stock with catalog,
 # publishes orders.placed and follows payments.*.
 app "orders" {
-  run   = "go run ./services/orders"
-  watch = ["services/orders/**/*.go", "platform/**/*.go"]
+  run   = ".doze/bin/orders"
+  watch = ["go.work", "services/orders/go.*", "services/orders/**/*.go", "platform/go.*", "platform/**/*.go"]
   port  = 8003
   ready = http("/healthz")
-  after = [task.migrate-orders]
+  after = [task.migrate-orders, task.build-orders]
   sleep = "never" # it consumes Kafka: no request would ever wake it
 
   env = {
@@ -217,11 +253,11 @@ app "orders" {
 # Charges, refunds and the ledger. Consumes orders.placed; a card ending
 # 0002 is declined.
 app "payments" {
-  run   = "go run ./services/payments"
-  watch = ["services/payments/**/*.go", "platform/**/*.go"]
+  run   = ".doze/bin/payments"
+  watch = ["go.work", "services/payments/go.*", "services/payments/**/*.go", "platform/go.*", "platform/**/*.go"]
   port  = 8004
   ready = http("/healthz")
-  after = [task.migrate-payments]
+  after = [task.migrate-payments, task.build-payments]
   sleep = "never"
 
   env = {
@@ -235,7 +271,7 @@ app "payments" {
 # Python, with boto3.
 app "fulfilment" {
   dir   = "services/fulfilment"
-  run   = "uv run --frozen python -m fulfilment"
+  run   = ".venv/bin/python -m fulfilment"
   watch = ["fulfilment/*.py"]
   port  = 8005
   ready = http("/healthz")
@@ -262,7 +298,7 @@ app "fulfilment" {
 # Python, the way a data team would own it.
 app "recommendations" {
   dir   = "services/recommendations"
-  run   = "uv run --frozen python -m recommendations"
+  run   = ".venv/bin/python -m recommendations"
   watch = ["recommendations/*.py"]
   port  = 8006
   ready = http("/healthz")
@@ -296,8 +332,9 @@ app "notifications" {
 # The public API. Checks sessions with identity, rate-limits in Redis and
 # forwards /api/... to the service that owns the answer.
 app "gateway" {
-  run   = "go run ./apps/gateway"
-  watch = ["apps/gateway/**/*.go", "platform/**/*.go"]
+  run   = ".doze/bin/gateway"
+  watch = ["go.work", "apps/gateway/go.*", "apps/gateway/**/*.go", "platform/go.*", "platform/**/*.go"]
+  after = [task.build-gateway]
   port  = 8000
   ready = http("/healthz")
 
