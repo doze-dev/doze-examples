@@ -13,15 +13,15 @@ engines:
                 aarch64-apple-darwin: sha256:2906e1ef45f8ac0315e48d06257f4fa1bbf3e5b6942f145aeaad5620d2308988
 modules:
     doze/aws:
-        version: 0.3.8
+        version: 0.3.9
         protocol: 2
         hashes:
-            aarch64-apple-darwin: sha256:2dd2b607a664b8419e6276539f4b91b48d72dd61dd5d11c1eee8cfd60b2be8f8
-            aarch64-unknown-linux-gnu: sha256:39ba0a793631f0aa6c67155d4fa533a01dd08477d06dd118c3eb3f250f27b820
-            x86_64-unknown-linux-gnu: sha256:905c747ec06981887e036242df61debc5a192a41a7d332fef141bdc622b9c52e
+            aarch64-apple-darwin: sha256:22506984bbe69c4f5fa4b8116e4c600401a3a08fea303adafe5158af723b9163
+            aarch64-unknown-linux-gnu: sha256:5a62b36631add135cb50b3016088d2128af56c6f9456b93dea28a2342afb85a6
+            x86_64-unknown-linux-gnu: sha256:73092d342ed350956754487eeb314968c7363fb785bf9423b4bfcccccd77cca2
         doze: 0.3.0
     doze/kafka:
-        version: 0.2.7
+        version: 0.2.8
         protocol: 2
         engines:
             - "1"
@@ -29,9 +29,9 @@ modules:
             - "3"
             - "4"
         hashes:
-            aarch64-apple-darwin: sha256:e9019a2c56b172934cde2335893b94839bd70d4119536c6591f6ef7404a9d9da
-            aarch64-unknown-linux-gnu: sha256:c8f3044dcf7bc67b9297375ecd2870fbfecf4b841f17ffbe0f7d357761c230e8
-            x86_64-unknown-linux-gnu: sha256:6909f135f1fa6d9d5611d84089bda9da69d364c887677ea26015c728545f9b9e
+            aarch64-apple-darwin: sha256:4f89efdd1c638113a24d892df664d163b52e6f7331cb79d9dcee6630620d55ce
+            aarch64-unknown-linux-gnu: sha256:a4c6f79b946b1fcc8231e77df68033e82d3579ec069c0393a77ccd12916f3543
+            x86_64-unknown-linux-gnu: sha256:b5a24c60890e1388fa59882d86532293c258523fc9f2d59651f712a074852b43
         doze: 0.3.0
     doze/postgres:
         version: 0.3.1
