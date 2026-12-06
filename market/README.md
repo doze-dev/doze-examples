@@ -111,7 +111,7 @@ kcat -b localhost:9092 -C -t orders.placed -e
 ```
 
 **The receipt** is an object in S3, and the pick list went through SQS. The
-AWS console is at <http://localhost:4566/_console>, or use the AWS CLI:
+AWS console opens with `doze open --console aws` (it is on port 4567), or use the AWS CLI:
 
 ```sh
 export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x AWS_DEFAULT_REGION=us-east-1

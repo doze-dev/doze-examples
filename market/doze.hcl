@@ -68,7 +68,7 @@ module kafka "kafka" {
   topic "payments.failed" { partitions = 3 }
 }
 
-# S3 and SQS behind one local endpoint, with its console at /_console.
+# S3 and SQS behind one local endpoint; its console is on the next port (doze open --console aws).
 module aws "aws" {
   port = 4566
 
