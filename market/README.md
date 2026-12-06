@@ -54,7 +54,7 @@ wires all three languages the same way.
 
 ## Run it
 
-You need [doze](https://doze.nerdmenot.in), Go, bun, Python and uv. The
+You need [doze](https://doze-dev.com), Go, bun, Python and uv. The
 versions this repo is tested with are pinned in
 [`../.prototools`](../.prototools); `proto install` sets them all up. The
 Python services are uv projects; doze runs `uv sync` for you.
@@ -114,7 +114,7 @@ kcat -b localhost:9092 -C -t orders.placed -e
 AWS console is at <http://localhost:4566/_console>, or use the AWS CLI:
 
 ```sh
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x AWS_DEFAULT_REGION=eu-west-2
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x AWS_DEFAULT_REGION=us-east-1
 aws --endpoint-url http://localhost:4566 s3 ls s3://receipts/receipts/
 aws --endpoint-url http://localhost:4566 sqs list-queues
 ```
