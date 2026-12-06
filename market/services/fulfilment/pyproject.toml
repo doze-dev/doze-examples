@@ -1,0 +1,26 @@
+[project]
+name = "fulfilment"
+version = "0.1.0"
+description = "Market's warehouse: pick lists on SQS, receipts in S3."
+requires-python = ">=3.14"
+dependencies = [
+    "boto3>=1.43.126",
+    "confluent-kafka>=2.16.1",
+]
+
+[tool.uv]
+package = false
+# Use the Python that proto pins in the repo's .prototools.
+python-preference = "system"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.4",
+]

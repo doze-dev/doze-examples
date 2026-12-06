@@ -1,0 +1,14 @@
+# doze keeps data, logs and state here; doze.lock is committed.
+.doze/
+node_modules/
+dist/
+.venv/
+__pycache__/
+.ruff_cache/
+
+# What `go build` writes in a program's folder (doze builds to .doze/bin/ instead).
+/apps/gateway/gateway
+/services/catalog/catalog
+/services/identity/identity
+/services/orders/orders
+/services/payments/payments
