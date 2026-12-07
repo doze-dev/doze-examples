@@ -17,7 +17,7 @@ variable "names" {
 }
 
 defaults {
-  sleep = "2m"
+  sleep = "1m"
   names = var.names
 
   # The first build of each Go service compiles it with its modules; later
