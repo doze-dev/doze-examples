@@ -78,6 +78,18 @@ task "seed" {
   after  = [task.migrate]
 }
 
+# ── containers ────────────────────────────────────────────────────────────
+
+# Something with no module: any image, run by doze's containers engine. It
+# sleeps like everything else, and is search.shop.doze (127.0.0.1:7700 with
+# names off); its index is kept in a volume across `doze down`.
+container "search" {
+  image = "getmeili/meilisearch:v1.11"
+  port  = 7700
+  env   = { MEILI_ENV = "development", MEILI_NO_ANALYTICS = "true" }
+  volume "data" { path = "/meili_data" }
+}
+
 # ── apps ──────────────────────────────────────────────────────────────────
 
 app "api" {
