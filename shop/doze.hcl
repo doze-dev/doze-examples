@@ -16,7 +16,7 @@ variable "domains" {
 }
 
 defaults {
-  sleep = "1m"
+  sleep = "2m"
   names      = var.domains
 }
 
