@@ -17,6 +17,7 @@ stack = "post"
 
 defaults {
   sleep = "1m"
+  names = true
 }
 
 container "mail" {
