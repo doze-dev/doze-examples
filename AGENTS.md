@@ -32,6 +32,7 @@ compatible with; modules and containers are parts of the platform.
 | `market/go.work` | the Go workspace: the gateway, the platform and the four Go services |
 | `shop/` | the fixture stack `shop`: three Go programs (`cmd/api`, `cmd/worker`, `cmd/web`) in one Go module |
 | `shop/doze.hcl` | the same four modules, the `mailpit` service, the `search` container (Meilisearch), two tasks, three apps |
+| `post/doze.hcl` | the stack `post`: two containers (Mailpit, ntfy), no module |
 | `*/doze.lock` | the module releases and downloads each stack is pinned to: committed |
 | `.prototools` | the pinned versions of bun, Go, node, Python and uv (`proto install`) |
 
