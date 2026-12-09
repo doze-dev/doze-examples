@@ -16,7 +16,7 @@
 stack = "post"
 
 defaults {
-  sleep = "1m"
+  sleep = "2m"
   names = true
 }
 
