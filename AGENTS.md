@@ -30,8 +30,8 @@ compatible with; modules and containers are parts of the platform.
 | `market/apps/` | `gateway` (Go, the public `/api`) and `storefront` (React, Vite) |
 | `market/platform/` | the Go library the Go services share, the event contracts, and the migration runner |
 | `market/go.work` | the Go workspace: the gateway, the platform and the four Go services |
-| `shop/` | the fixture stack `shop`: three Go programs (`cmd/api`, `cmd/worker`, `cmd/web`) in one Go module |
-| `shop/doze.hcl` | the same four modules, the `mailpit` service, the `search` container (Meilisearch), two tasks, three apps |
+| `shop/` | the fixture stack `shop`: four Go programs (`cmd/api`, `cmd/worker`, `cmd/web`, `cmd/echo`) in one Go module |
+| `shop/doze.hcl` | the same four modules, the `mailpit` service, the `search` container (Meilisearch), two tasks, four apps (`echo` on UDP) |
 | `post/doze.hcl` | the stack `post`: two containers (Mailpit, ntfy), no module |
 | `*/doze.lock` | the module releases and downloads each stack is pinned to: committed |
 | `.prototools` | the pinned versions of bun, Go, node, Python and uv (`proto install`) |
@@ -43,7 +43,7 @@ comes up. Run what applies to the files you changed.
 
 ```sh
 proto install                                   # the toolchain in .prototools
-cd shop && go vet ./...                         # the three shop programs
+cd shop && go vet ./...                         # the four shop programs
 cd market && go vet ./apps/gateway/... ./platform/... ./services/catalog/... \
   ./services/identity/... ./services/orders/... ./services/payments/...
 cd market/services/notifications && bun install --frozen-lockfile && bun run build   # tsc --noEmit
