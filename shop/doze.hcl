@@ -1,7 +1,7 @@
 # shop — the fixture stack.
 #
 # A small but real project that doze's own tests and measurements run against:
-# three Go programs and four modules, wired together by references.
+# four Go programs and four modules, wired together by references.
 #
 #   doze up            from this directory
 #   doze up --var names=false    on a machine without `doze dns-setup`,
@@ -130,4 +130,12 @@ app "web" {
 
   ready         = http("/healthz")
   ready_timeout = "90s"
+}
+
+# A port that carries UDP: echo.shop.doze:9000 sends each datagram back. A
+# UDP-only app is ready once it runs, and its first datagram wakes it.
+app "echo" {
+  run      = "go run ./cmd/echo"
+  port     = 9000
+  protocol = "udp"
 }
