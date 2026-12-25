@@ -35,7 +35,7 @@ Each service with data owns one Postgres schema and connects as its own role.
 | | | Owns |
 |---|---|---|
 | [`services/identity`](services/identity) | Go | users, sign-in, sessions; publishes `users.signed-up` |
-| [`services/catalog`](services/catalog) | Go | products, prices, stock, full-text search, images in S3 |
+| [`services/catalog`](services/catalog) | Go | products, prices, stock, full-text search, photographs in S3 |
 | [`services/orders`](services/orders) | Go | basket, checkout, order status; publishes `orders.placed` |
 | [`services/payments`](services/payments) | Go | charges, refunds, a double-entry ledger; card numbers ending `0002` are declined |
 | [`services/fulfilment`](services/fulfilment) | Python | pick lists on SQS, receipts in S3, hands orders to the driver |
@@ -86,7 +86,9 @@ The examples use `localhost`; with names on, use `<name>.market.doze` instead.
 
 **Shop.** Create an account, add a few things, check out with the card that is
 filled in. The order page follows it from *placed* to *paid*, *packed* and
-*out for delivery*, then links the receipt. Check out again with
+*out for delivery*, then links the receipt. The photographs are public domain
+([where each comes from](services/catalog/photos/SOURCES.md)): catalog puts each
+in the bucket `product-images` the first time somebody looks at it. Check out again with
 `4000 0000 0000 0002`: the payment is declined and the stock goes back on the
 shelf.
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"embed"
 	"errors"
 	"fmt"
 	"html"
@@ -14,13 +15,18 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
-// image serves a product's picture from the product-images bucket. The demo
-// data has no photography, so the first request for a product draws a
-// placeholder and stores it: later requests are plain S3 reads, and a real
-// image uploaded under the same key simply replaces it.
+// The demo products' photographs, <sku>.jpg, all public domain (photos/SOURCES.md).
+//
+//go:embed photos/*.jpg
+var photos embed.FS
+
+// image serves a product's picture from the product-images bucket. The first
+// request for a product stores its photograph, or a drawn placeholder when it
+// has none: later requests are plain S3 reads, and an image uploaded under
+// the same key simply replaces it.
 func (s *server) image(w http.ResponseWriter, r *http.Request) {
 	sku := r.PathValue("sku")
-	key := "products/" + sku + ".svg"
+	key := "products/" + sku
 
 	obj, err := s.images.GetObject(r.Context(), &s3.GetObjectInput{Bucket: &s.bucket, Key: &key})
 	var missing *types.NoSuchKey
@@ -30,14 +36,17 @@ func (s *server) image(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		svg := placeholder(name, category)
-		if _, err := s.images.PutObject(r.Context(), &s3.PutObjectInput{
-			Bucket: &s.bucket, Key: &key, Body: bytes.NewReader(svg), ContentType: aws.String("image/svg+xml"),
-		}); err != nil {
-			slog.Warn("store placeholder", "key", key, "err", err)
+		picture, kind := placeholder(name, category), "image/svg+xml"
+		if photo, err := photos.ReadFile("photos/" + sku + ".jpg"); err == nil {
+			picture, kind = photo, "image/jpeg"
 		}
-		w.Header().Set("Content-Type", "image/svg+xml")
-		w.Write(svg)
+		if _, err := s.images.PutObject(r.Context(), &s3.PutObjectInput{
+			Bucket: &s.bucket, Key: &key, Body: bytes.NewReader(picture), ContentType: &kind,
+		}); err != nil {
+			slog.Warn("store picture", "key", key, "err", err)
+		}
+		w.Header().Set("Content-Type", kind)
+		w.Write(picture)
 		return
 	}
 	if err != nil {

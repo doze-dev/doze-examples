@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, pounds, type Basket, type Suggestion } from "../api";
 import { go } from "../App";
+import { Stepper } from "../Stepper";
 
 interface Props {
   basket: Basket;
@@ -29,47 +30,41 @@ export function BasketPage({ basket, setBasket }: Props) {
     }
   };
 
-  if (items.length === 0) return <p className="muted">Your basket is empty. <a href="#/">Go shopping.</a></p>;
+  if (items.length === 0) return <div className="page"><h2>Your basket is empty</h2><p><a href="#/">Go shopping</a></p></div>;
 
   return (
-    <div className="narrow">
-      <h2>Basket</h2>
-      <table>
-        <tbody>
+    <div className="page">
+      <h2>Your basket</h2>
+      <div className="split">
+        <ul className="lines">
           {items.map((i) => (
-            <tr key={i.sku}>
-              <td>{i.name} <span className="muted">{i.unit}</span></td>
-              <td className="qty">
-                <button onClick={() => setQty(i.sku, i.qty - 1)}>−</button>
-                {i.qty}
-                <button onClick={() => setQty(i.sku, i.qty + 1)}>+</button>
-              </td>
-              <td className="num">{pounds(i.price_pence * i.qty)}</td>
-            </tr>
+            <li key={i.sku}>
+              <img src={api.imageUrl(i.sku)} alt="" />
+              <div><strong>{i.name}</strong><div className="muted">{i.unit}</div></div>
+              <Stepper name={i.name} qty={i.qty} set={(n) => setQty(i.sku, n)} />
+              <span className="num">{pounds(i.price_pence * i.qty)}</span>
+            </li>
           ))}
-          <tr className="total">
-            <td colSpan={2}>Total</td>
-            <td className="num">{pounds(basket.total_pence)}</td>
-          </tr>
-        </tbody>
-      </table>
-      <GoesWellWith basket={basket} add={(sku) => setQty(sku, 1)} />
-      <form onSubmit={checkout}>
-        <label>
-          Card number
-          <input value={card} onChange={(e) => setCard(e.target.value)} inputMode="numeric" autoComplete="cc-number" />
-        </label>
-        <p className="muted">Test cards: any valid number is charged; one ending 0002 (4000 0000 0000 0002) is declined.</p>
-        {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? "Placing order…" : `Pay ${pounds(basket.total_pence)}`}</button>
-      </form>
+        </ul>
+        <form className="pay" onSubmit={checkout}>
+          <div className="total"><span>Total</span><span>{pounds(basket.total_pence)}</span></div>
+          <label>
+            Card number
+            <input value={card} onChange={(e) => setCard(e.target.value)} inputMode="numeric" autoComplete="cc-number" />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <button disabled={busy}>{busy ? "Placing order…" : `Pay ${pounds(basket.total_pence)}`}</button>
+          <p className="muted">A test card. One ending 0002 (4000 0000 0000 0002) is declined.</p>
+        </form>
+      </div>
+      <GoesWellWith basket={basket} set={setQty} />
     </div>
   );
 }
 
 // GoesWellWith suggests what to add, from the recommendations service, for
 // the item most recently put in the basket.
-function GoesWellWith({ basket, add }: { basket: Basket; add: (sku: string) => void }) {
+function GoesWellWith({ basket, set }: { basket: Basket; set: (sku: string, qty: number) => void }) {
   const items = basket.items ?? [];
   const latest = items.at(-1)?.sku;
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -86,15 +81,15 @@ function GoesWellWith({ basket, add }: { basket: Basket; add: (sku: string) => v
       <h3>Goes well with {items.at(-1)?.name}</h3>
       <ul>
         {fresh.map((s) => (
-          <li key={s.sku}>
-            <img src={api.imageUrl(s.sku)} alt="" />
-            <div>
-              <strong>{s.name}</strong>
-              <div className="muted">
-                {pounds(s.price_pence)} · {s.reason === "bought together" ? `bought together ${s.orders}×` : "same aisle"}
-              </div>
+          <li key={s.sku} className="card">
+            <div className="photo">
+              <img src={api.imageUrl(s.sku)} alt="" />
+              <div className="add"><Stepper name={s.name} qty={0} set={(n) => set(s.sku, n)} /></div>
             </div>
-            <button onClick={() => add(s.sku)}>Add</button>
+            <h3>{s.name}</h3>
+            <div className="muted">
+              {pounds(s.price_pence)}{s.reason === "bought together" && `, bought together ${s.orders} ${s.orders === 1 ? "time" : "times"}`}
+            </div>
           </li>
         ))}
       </ul>

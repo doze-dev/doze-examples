@@ -22,8 +22,9 @@ export function Account({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   };
 
   return (
-    <form className="narrow" onSubmit={submit}>
+    <div className="page">
       <h2>{mode === "in" ? "Sign in" : "Create an account"}</h2>
+      <form className="sign" onSubmit={submit}>
       {mode === "up" && (
         <label>Name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
       )}
@@ -34,6 +35,7 @@ export function Account({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       <button type="button" className="link" onClick={() => setMode(mode === "in" ? "up" : "in")}>
         {mode === "in" ? "New to Market? Create an account" : "Have an account? Sign in"}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

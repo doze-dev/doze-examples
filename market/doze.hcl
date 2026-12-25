@@ -209,7 +209,7 @@ task "build-identity" {
 
 task "build-catalog" {
   run     = "go build -o .doze/bin/catalog ./services/catalog"
-  inputs  = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "platform/go.*", "platform/**/*.go"]
+  inputs  = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "services/catalog/photos/*.jpg", "platform/go.*", "platform/**/*.go"]
   outputs = [".doze/bin/catalog"]
 }
 
@@ -250,7 +250,7 @@ app "identity" {
 # Products, prices, stock and search; product images in S3.
 app "catalog" {
   run   = ".doze/bin/catalog"
-  watch = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "platform/go.*", "platform/**/*.go"]
+  watch = ["go.work", "services/catalog/go.*", "services/catalog/**/*.go", "services/catalog/photos/*.jpg", "platform/go.*", "platform/**/*.go"]
   port  = 8002
   ready = http("/healthz")
   after = [task.migrate-catalog, task.build-catalog]
