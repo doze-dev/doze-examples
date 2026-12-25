@@ -27,39 +27,47 @@ defaults {
 
 # ── backing services ──────────────────────────────────────────────────────
 
-# One Postgres server, one database, and a role and schema per service: each
-# service connects as itself and can only touch its own tables. The schema
-# shares the role's name, so the default search_path finds it unqualified.
+# One Postgres and one Valkey for market and shop: with `shared = true` doze
+# runs one container of each image, postgres-18 and valkey-9, for every project
+# that asks for it. All but `url` must be the same in both files. What is inside
+# is shared too, so market keeps to a database of its own in each: the `url`.
 #
-# postgres/roles.sql makes them, once, when the volume is empty: after a change
-# there, `doze reset postgres` starts it again (and the migrations with it).
+# For a container of market's own again, take `shared` out.
+#
+# In the database market there is a role and a schema per service: each connects
+# as itself and can only touch its own tables. The schema shares the role's name,
+# so the default search_path finds it unqualified. The task "database" makes them.
 container "postgres" {
-  image = "postgres:18"
-  port  = 5432
-  env   = { POSTGRES_PASSWORD = "postgres" }
-  url   = "postgres://postgres:postgres@$HOST:$PORT/postgres?sslmode=disable"
+  image  = "postgres:18"
+  shared = true
+  port   = 5432
+  env    = { POSTGRES_PASSWORD = "postgres" }
 
   # The image opens its port a moment before it takes a query.
-  ready = exec("pg_isready -h 127.0.0.1 -U postgres")
+  ready         = exec("pg_isready -h 127.0.0.1 -U postgres")
+  ready_timeout = "3m"
+  sleep         = "2m"
 
   volume "data" { path = "/var/lib/postgresql" }
-  mount {
-    source    = "./postgres"
-    path      = "/docker-entrypoint-initdb.d"
-    read_only = true
-  }
+
+  url = "postgres://postgres:postgres@$HOST:$PORT/market?sslmode=disable"
 }
 
 # Valkey, the open-source fork of Redis: same protocol, so every Redis client
 # works. Rate limits (gateway), idempotency keys (payments), cached
 # suggestions (recommendations).
 container "redis" {
-  image = "valkey/valkey:9"
-  port  = 6379
-  url   = "redis://$HOST:$PORT"
-  ready = exec("valkey-cli ping | grep -qE 'PONG|NOAUTH'")
+  image  = "valkey/valkey:9"
+  shared = true
+  port   = 6379
+
+  ready         = exec("valkey-cli ping | grep -qE 'PONG|NOAUTH'")
+  ready_timeout = "3m"
+  sleep         = "2m"
 
   volume "data" { path = "/data" }
+
+  url = "redis://$HOST:$PORT/2" # number 2 is market's, 1 is shop's
 }
 
 # The topics are the contracts between services, so they are declared here
@@ -106,6 +114,16 @@ service "mailpit" {
 
 # ── tasks ─────────────────────────────────────────────────────────────────
 
+# The shared Postgres starts with nothing of market's in it: this makes the
+# database, the roles and the schemas. It runs again when postgres/roles.sql
+# changes and when the container's data is new, after `doze containers reset
+# postgres-18` for example, and is safe to run again.
+task "database" {
+  run    = "go run ./platform/cmd/database market postgres/roles.sql"
+  inputs = ["postgres/roles.sql"]
+  env    = { ADMIN_URL = "postgres://postgres:postgres@${container.postgres.address}/postgres?sslmode=disable" }
+}
+
 # Each service migrates its own schema, as its own role, with the same small
 # runner whatever language the service is in. A task runs before the app that
 # lists it in `after`, and again only when its .sql files change.
@@ -113,31 +131,36 @@ service "mailpit" {
 task "migrate-identity" {
   run    = "go run ./platform/cmd/migrate services/identity/migrations"
   inputs = ["services/identity/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://identity:identity@${container.postgres.address}/postgres?sslmode=disable" }
+  after  = [task.database]
+  env    = { DATABASE_URL = "postgres://identity:identity@${container.postgres.address}/market?sslmode=disable" }
 }
 
 task "migrate-catalog" {
   run    = "go run ./platform/cmd/migrate services/catalog/migrations"
   inputs = ["services/catalog/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://catalog:catalog@${container.postgres.address}/postgres?sslmode=disable" }
+  after  = [task.database]
+  env    = { DATABASE_URL = "postgres://catalog:catalog@${container.postgres.address}/market?sslmode=disable" }
 }
 
 task "migrate-orders" {
   run    = "go run ./platform/cmd/migrate services/orders/migrations"
   inputs = ["services/orders/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://orders:orders@${container.postgres.address}/postgres?sslmode=disable" }
+  after  = [task.database]
+  env    = { DATABASE_URL = "postgres://orders:orders@${container.postgres.address}/market?sslmode=disable" }
 }
 
 task "migrate-payments" {
   run    = "go run ./platform/cmd/migrate services/payments/migrations"
   inputs = ["services/payments/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://payments:payments@${container.postgres.address}/postgres?sslmode=disable" }
+  after  = [task.database]
+  env    = { DATABASE_URL = "postgres://payments:payments@${container.postgres.address}/market?sslmode=disable" }
 }
 
 task "migrate-recommendations" {
   run    = "go run ./platform/cmd/migrate services/recommendations/migrations"
   inputs = ["services/recommendations/migrations/*.sql"]
-  env    = { DATABASE_URL = "postgres://recommendations:recommendations@${container.postgres.address}/postgres?sslmode=disable" }
+  after  = [task.database]
+  env    = { DATABASE_URL = "postgres://recommendations:recommendations@${container.postgres.address}/market?sslmode=disable" }
 }
 
 # Demo products. Only when asked: `doze task seed-catalog`.
@@ -145,7 +168,7 @@ task "seed-catalog" {
   run    = "go run ./platform/cmd/migrate services/catalog/seed"
   manual = true
   after  = [task.migrate-catalog]
-  env    = { DATABASE_URL = "postgres://catalog:catalog@${container.postgres.address}/postgres?sslmode=disable" }
+  env    = { DATABASE_URL = "postgres://catalog:catalog@${container.postgres.address}/market?sslmode=disable" }
 }
 
 # Dependencies follow the lockfiles: installed again only when one changes.
@@ -219,7 +242,7 @@ app "identity" {
   after = [task.migrate-identity, task.build-identity]
 
   env = {
-    DATABASE_URL  = "postgres://identity:identity@${container.postgres.address}/postgres?sslmode=disable"
+    DATABASE_URL  = "postgres://identity:identity@${container.postgres.address}/market?sslmode=disable"
     KAFKA_BROKERS = module.kafka.address
   }
 }
@@ -233,7 +256,7 @@ app "catalog" {
   after = [task.migrate-catalog, task.build-catalog]
 
   env = {
-    DATABASE_URL     = "postgres://catalog:catalog@${container.postgres.address}/postgres?sslmode=disable"
+    DATABASE_URL     = "postgres://catalog:catalog@${container.postgres.address}/market?sslmode=disable"
     AWS_ENDPOINT_URL = module.aws.url
     AWS_REGION       = "us-east-1" # where the aws module makes the buckets
     IMAGES_BUCKET    = "product-images"
@@ -251,7 +274,7 @@ app "orders" {
   sleep = "never" # it consumes Kafka: no request would ever wake it
 
   env = {
-    DATABASE_URL  = "postgres://orders:orders@${container.postgres.address}/postgres?sslmode=disable"
+    DATABASE_URL  = "postgres://orders:orders@${container.postgres.address}/market?sslmode=disable"
     KAFKA_BROKERS = module.kafka.address
     CATALOG_URL   = app.catalog.url
   }
@@ -268,9 +291,9 @@ app "payments" {
   sleep = "never"
 
   env = {
-    DATABASE_URL  = "postgres://payments:payments@${container.postgres.address}/postgres?sslmode=disable"
+    DATABASE_URL  = "postgres://payments:payments@${container.postgres.address}/market?sslmode=disable"
     KAFKA_BROKERS = module.kafka.address
-    REDIS_ADDR    = container.redis.address
+    REDIS_URL     = container.redis.url
   }
 }
 
@@ -313,9 +336,9 @@ app "recommendations" {
   sleep = "never"
 
   env = {
-    DATABASE_URL  = "postgres://recommendations:recommendations@${container.postgres.address}/postgres?sslmode=disable"
+    DATABASE_URL  = "postgres://recommendations:recommendations@${container.postgres.address}/market?sslmode=disable"
     KAFKA_BROKERS = module.kafka.address
-    REDIS_ADDR    = container.redis.address
+    REDIS_URL     = container.redis.url
     CATALOG_URL   = app.catalog.url
   }
 }
@@ -351,7 +374,7 @@ app "gateway" {
     ORDERS_URL          = app.orders.url
     FULFILMENT_URL      = app.fulfilment.url
     RECOMMENDATIONS_URL = app.recommendations.url
-    REDIS_ADDR          = container.redis.address
+    REDIS_URL           = container.redis.url
   }
 }
 

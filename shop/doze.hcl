@@ -1,7 +1,8 @@
 # shop — the fixture stack.
 #
 # A small but real project that doze's own tests and measurements run against:
-# four Go programs, two modules and three containers, wired together by references.
+# four Go programs, two modules and three containers, two of them shared with the
+# stack market, wired together by references.
 #
 #   doze up            from this directory
 #   doze up --var names=false    on a machine without `doze dns-setup`,
@@ -53,11 +54,21 @@ service "mailpit" {
   port = 1025
 }
 
+# The shared Postgres starts with nothing of shop's in it: this makes shop's
+# user and database. It runs again when the container's data is new, after
+# `doze containers reset postgres-18` for example, and is safe to run again.
+task "database" {
+  run    = "go run ./cmd/database"
+  inputs = ["cmd/database/*.go"]
+  env    = { ADMIN_URL = "postgres://postgres:postgres@${container.db.address}/postgres?sslmode=disable" }
+}
+
 # Runs before the app that lists it, when it has never succeeded or its inputs
 # changed.
 task "migrate" {
   run    = "ls migrations/*.sql | wc -l"
   inputs = ["migrations/*.sql"]
+  after  = [task.database]
   env    = { DATABASE_URL = container.db.url }
 }
 
@@ -70,25 +81,40 @@ task "seed" {
 
 # ── containers ────────────────────────────────────────────────────────────
 
+# One Postgres and one Valkey for shop and market: with `shared = true` doze
+# runs one container of each image, postgres-18 and valkey-9, for every project
+# that asks for it. All but `url` must be the same in both files. What is inside
+# is shared too, so shop keeps to a database of its own in each: the `url`.
+#
+# For a container of shop's own again, take `shared` out.
 container "db" {
-  image = "postgres:16"
-  port  = 5432
-  env   = { POSTGRES_USER = "shop", POSTGRES_PASSWORD = "shop", POSTGRES_DB = "shop" }
-  url   = "postgres://shop:shop@$HOST:$PORT/shop?sslmode=disable"
+  image  = "postgres:18"
+  shared = true
+  port   = 5432
+  env    = { POSTGRES_PASSWORD = "postgres" }
 
   # The image opens its port a moment before it takes a query.
-  ready = exec("pg_isready -h 127.0.0.1 -U shop")
+  ready         = exec("pg_isready -h 127.0.0.1 -U postgres")
+  ready_timeout = "3m"
+  sleep         = "2m"
 
-  volume "data" { path = "/var/lib/postgresql/data" }
+  volume "data" { path = "/var/lib/postgresql" }
+
+  url = "postgres://shop:shop@$HOST:$PORT/shop?sslmode=disable"
 }
 
 container "cache" {
-  image = "valkey/valkey:9"
-  port  = 6379
-  url   = "redis://$HOST:$PORT"
-  ready = exec("valkey-cli ping | grep -qE 'PONG|NOAUTH'")
+  image  = "valkey/valkey:9"
+  shared = true
+  port   = 6379
+
+  ready         = exec("valkey-cli ping | grep -qE 'PONG|NOAUTH'")
+  ready_timeout = "3m"
+  sleep         = "2m"
 
   volume "data" { path = "/data" }
+
+  url = "redis://$HOST:$PORT/1" # number 1 is shop's, 2 is market's
 }
 
 # Something with no module: any image, run by doze's containers engine. It
@@ -109,7 +135,7 @@ app "api" {
 
   env = {
     DATABASE_URL  = container.db.url
-    CACHE_ADDR    = container.cache.address
+    CACHE_URL     = container.cache.url
     KAFKA_BROKERS = module.events.address
     SMTP_ADDR     = service.mailpit.address
   }

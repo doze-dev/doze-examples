@@ -32,6 +32,12 @@ func main() {
 	ctx, stop := platform.Context()
 	defer stop()
 
+	cache, err := redis.ParseURL(platform.MustEnv("REDIS_URL"))
+	if err != nil {
+		log.Error("redis", "err", err)
+		os.Exit(1)
+	}
+
 	g := &gateway{
 		identity:        upstream(platform.MustEnv("IDENTITY_URL")),
 		catalog:         upstream(platform.MustEnv("CATALOG_URL")),
@@ -39,7 +45,7 @@ func main() {
 		fulfilment:      upstream(platform.MustEnv("FULFILMENT_URL")),
 		recommendations: upstream(platform.MustEnv("RECOMMENDATIONS_URL")),
 		identityURL:     platform.MustEnv("IDENTITY_URL"),
-		cache:           redis.NewClient(&redis.Options{Addr: platform.MustEnv("REDIS_ADDR")}),
+		cache:           redis.NewClient(cache),
 		client:          &http.Client{Timeout: 10 * time.Second},
 	}
 

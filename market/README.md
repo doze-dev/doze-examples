@@ -4,7 +4,7 @@ Market is a made-up online grocer: *groceries at your door within the hour*.
 It is a monorepo of small services split by business domain, the shape most
 real backends end up in, and it runs on your machine from one
 [`doze.hcl`](doze.hcl): Postgres and Redis (Valkey) as containers, on the
-engine that comes with doze, and Kafka, S3, SQS and a mail catcher as native
+engine that comes with doze and shared with [`shop`](../shop), and Kafka, S3, SQS and a mail catcher as native
 processes. There is no Docker to install.
 
 ```
@@ -138,17 +138,28 @@ curl -s localhost:8004/ledger
 curl -s -X POST -H "Idempotency-Key: $(uuidgen)" localhost:8004/payments/<order id>/refund
 ```
 
-**Each service owns its data.** [`postgres/roles.sql`](postgres/roles.sql)
-makes a role and a schema for each service, once, when the `postgres`
-container's volume is empty. Connect as one service and you see its tables,
-and nobody else's (`doze connect postgres` signs in as `postgres`, who sees
-them all; it needs `psql` on your machine):
+**Each service owns its data.** The task `database` makes market's database
+and runs [`postgres/roles.sql`](postgres/roles.sql) in it: a role and a schema
+for each service. Connect as one service and you see its tables, and nobody
+else's (`doze connect postgres` signs in as `postgres`, who sees them all, and
+needs nothing installed):
 
 ```sh
-psql "postgres://orders:orders@localhost:5432/postgres" -c '\dt'     # orders' five tables
-psql "postgres://orders:orders@localhost:5432/postgres" -c 'select * from identity.users'
+psql "postgres://orders:orders@localhost:5432/market" -c '\dt'     # orders' five tables
+psql "postgres://orders:orders@localhost:5432/market" -c 'select * from identity.users'
 # ERROR:  permission denied for schema identity
 ```
+
+**One Postgres, two projects.** The `postgres` and `redis` blocks say
+`shared = true`, and so do shop's, so doze runs one `postgres-18` and one
+`valkey-9` for both. Market keeps to the database `market` in Postgres and to
+number 2 in Valkey; shop has `shop` and number 1. Roles belong to the whole
+server, so no other project may use the names of market's five. The blocks must
+be the same in both files, all but `url`. `doze reset postgres` is refused
+here, because the data is not market's alone; `doze containers reset
+postgres-18` empties it for every project, and each one's tasks run again (then
+`doze task seed-catalog` puts the products back). For a Postgres of market's
+own again, take `shared` out of the block: it starts empty and the tasks fill it.
 
 **Edit and save.** The Go apps have `watch` set, so saving a `.go` file
 restarts that service; Vite reloads the storefront on its own. Add a
@@ -161,6 +172,7 @@ the next request wakes them in order. The Kafka consumers (orders, payments,
 fulfilment, recommendations, notifications) stay up, because no request would
 ever wake them, and so does what they reference: an awake app holds its
 dependencies, which is why catalog stays up for orders and recommendations.
+The shared Postgres and Valkey sleep only when no project is connected.
 `doze status` shows who holds what.
 
 ## How it is wired

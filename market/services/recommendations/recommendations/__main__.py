@@ -28,11 +28,10 @@ def main() -> None:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
 
-    host, port = os.environ["REDIS_ADDR"].rsplit(":", 1)
     with ConnectionPool(os.environ["DATABASE_URL"], min_size=1, max_size=4) as db:
         recommender = Recommender(
             db=db,
-            cache=redis.Redis(host=host, port=int(port), socket_timeout=2),
+            cache=redis.Redis.from_url(os.environ["REDIS_URL"], socket_timeout=2),
             catalog=CatalogClient(os.environ["CATALOG_URL"]),
         )
         threading.Thread(target=consume, args=(recommender, stop), daemon=True).start()
