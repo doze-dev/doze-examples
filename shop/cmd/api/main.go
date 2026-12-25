@@ -7,6 +7,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -15,6 +16,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -81,7 +83,13 @@ func main() {
 	}
 	defer events.Close()
 
-	s := &server{log: log, db: db, cache: os.Getenv("CACHE_ADDR"), events: events}
+	cache, err := url.Parse(os.Getenv("CACHE_URL"))
+	if err != nil {
+		log.Error("parse CACHE_URL", "err", err)
+		os.Exit(1)
+	}
+
+	s := &server{log: log, db: db, cache: cache, events: events}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	mux.HandleFunc("GET /products", s.products)
@@ -100,7 +108,7 @@ func main() {
 type server struct {
 	log    *slog.Logger
 	db     *sql.DB
-	cache  string
+	cache  *url.URL // redis://host:port/number
 	events *kgo.Client
 }
 
@@ -186,21 +194,30 @@ func (s *server) createOrder(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, o)
 }
 
-// incr bumps a counter in valkey over a plain connection. One command is not
-// worth a client library.
+// incr bumps a counter in valkey over a plain connection, in the database the
+// url names: other projects have theirs in the same valkey. Two commands are
+// not worth a client library.
 func (s *server) incr(ctx context.Context, key string) (int64, error) {
 	d := net.Dialer{Timeout: 2 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", s.cache)
+	conn, err := d.DialContext(ctx, "tcp", s.cache.Host)
 	if err != nil {
 		return 0, err
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(2 * time.Second))
-	if _, err := fmt.Fprintf(conn, "INCR %s\r\n", key); err != nil {
+	number := cmp.Or(strings.TrimPrefix(s.cache.Path, "/"), "0")
+	if _, err := fmt.Fprintf(conn, "SELECT %s\r\nINCR %s\r\n", number, key); err != nil {
 		return 0, err
 	}
-	line, err := bufio.NewReader(conn).ReadString('\n')
+	replies := bufio.NewReader(conn)
+	line, err := replies.ReadString('\n')
 	if err != nil {
+		return 0, err
+	}
+	if strings.TrimSpace(line) != "+OK" {
+		return 0, errors.New("select " + number + ": " + strings.TrimSpace(line))
+	}
+	if line, err = replies.ReadString('\n'); err != nil {
 		return 0, err
 	}
 	var n int64

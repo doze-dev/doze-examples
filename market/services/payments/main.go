@@ -69,9 +69,15 @@ func main() {
 	}
 	defer consumer.Close()
 
+	cache, err := redis.ParseURL(platform.MustEnv("REDIS_URL"))
+	if err != nil {
+		log.Error("redis", "err", err)
+		os.Exit(1)
+	}
+
 	s := &server{
 		db:     db,
-		cache:  redis.NewClient(&redis.Options{Addr: platform.MustEnv("REDIS_ADDR")}),
+		cache:  redis.NewClient(cache),
 		events: producer,
 		log:    log,
 	}
