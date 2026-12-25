@@ -34,6 +34,10 @@ export function App() {
     }
   }, []);
   useEffect(() => void refresh(), [refresh]);
+  // A search belongs to the shelves: leaving them ends it.
+  useEffect(() => {
+    if (route !== "/") setQuery("");
+  }, [route]);
 
   const count = (basket.items ?? []).reduce((n, i) => n + i.qty, 0);
   const signOut = async () => {
