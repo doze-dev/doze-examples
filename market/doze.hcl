@@ -354,6 +354,8 @@ app "notifications" {
   env = {
     KAFKA_BROKERS = module.kafka.address
     SMTP_ADDR     = service.mailpit.address
+    # Written out, not app.storefront.url: a link in an email is no reason to keep the shop awake.
+    STOREFRONT_URL = var.names ? "http://storefront.market.doze:5173" : "http://localhost:5173"
   }
 }
 

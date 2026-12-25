@@ -78,7 +78,7 @@ export function OrderPage({ id }: { id: string }) {
               return (
                 <li key={status} className={h ? "done" : undefined}>
                   <strong>{label[status]}</strong>
-                  <span>{h ? h.note || new Date(h.at).toLocaleTimeString() : waiting}</span>
+                  <span>{h ? new Date(h.at).toLocaleTimeString() : waiting}</span>
                 </li>
               );
             })}
