@@ -3,8 +3,9 @@
 Market is a made-up online grocer: *groceries at your door within the hour*.
 It is a monorepo of small services split by business domain, the shape most
 real backends end up in, and it runs on your machine from one
-[`doze.hcl`](doze.hcl): Postgres, Redis, Kafka, S3, SQS and a mail catcher,
-as native processes, with no Docker.
+[`doze.hcl`](doze.hcl): Postgres and Redis (Valkey) as containers, on the
+engine that comes with doze, and Kafka, S3, SQS and a mail catcher as native
+processes. There is no Docker to install.
 
 ```
 Requests
@@ -65,9 +66,9 @@ doze up                    # everything, in dependency order
 doze task seed-catalog     # once: put ~30 products on the shelves
 ```
 
-The first `doze up` downloads the engines and compiles each service, so give
-it a minute; after that it takes seconds. Then open the shop at
-<http://storefront.market.doze:5173>.
+The first `doze up` pulls two images (about 170 MB), fetches two modules and
+compiles each service, so give it a few minutes; after that it takes seconds.
+Then open the shop at <http://storefront.market.doze:5173>.
 
 If you have not run `doze dns-setup`, or you are sharing the machine with
 another stack, run with names off and everything is on `127.0.0.1` instead:
@@ -137,8 +138,11 @@ curl -s localhost:8004/ledger
 curl -s -X POST -H "Idempotency-Key: $(uuidgen)" localhost:8004/payments/<order id>/refund
 ```
 
-**Each service owns its data.** Connect as one service and you see its
-tables, and nobody else's:
+**Each service owns its data.** [`postgres/roles.sql`](postgres/roles.sql)
+makes a role and a schema for each service, once, when the `postgres`
+container's volume is empty. Connect as one service and you see its tables,
+and nobody else's (`doze connect postgres` signs in as `postgres`, who sees
+them all; it needs `psql` on your machine):
 
 ```sh
 psql "postgres://orders:orders@localhost:5432/postgres" -c '\dt'     # orders' five tables
@@ -162,8 +166,8 @@ dependencies, which is why catalog stays up for orders and recommendations.
 ## How it is wired
 
 Everything a service needs reaches it as an environment variable in
-`doze.hcl`, written as a reference: `module.kafka.address`,
-`app.catalog.url`, `service.mailpit.address`. Each reference is also an edge,
-so doze starts things in the right order and can draw the dependency map.
-Nothing in the code knows it is running under doze; in production the same
+`doze.hcl`, written as a reference: `container.postgres.address`,
+`module.kafka.address`, `app.catalog.url`, `service.mailpit.address`. Each
+reference is also an edge, so doze starts things in the right order and can
+draw the dependency map. Nothing in the code knows it is running under doze; in production the same
 variables would point at the real thing.

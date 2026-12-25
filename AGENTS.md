@@ -24,14 +24,15 @@ compatible with; modules and containers are parts of the platform.
 | Path | What |
 |---|---|
 | `market/` | an online grocer: the stack `market`, a monorepo of services split by domain |
-| `market/doze.hcl` | modules `postgres`, `valkey`, `kafka`, `aws`; the `mailpit` service; 15 tasks; nine apps |
+| `market/doze.hcl` | modules `kafka`, `aws`; the containers `postgres` and `redis` (Valkey); the `mailpit` service; 15 tasks; nine apps |
+| `market/postgres/roles.sql` | a role and a schema for each service, run by the `postgres` container while its volume is empty |
 | `market/services/` | Go: identity, catalog, orders, payments. Python: fulfilment, recommendations |
 | `market/services/notifications` | TypeScript on bun: the emails |
 | `market/apps/` | `gateway` (Go, the public `/api`) and `storefront` (React, Vite) |
 | `market/platform/` | the Go library the Go services share, the event contracts, and the migration runner |
 | `market/go.work` | the Go workspace: the gateway, the platform and the four Go services |
 | `shop/` | the fixture stack `shop`: four Go programs (`cmd/api`, `cmd/worker`, `cmd/web`, `cmd/echo`) in one Go module |
-| `shop/doze.hcl` | the same four modules, the `mailpit` service, the `search` container (Meilisearch), two tasks, four apps (`echo` on UDP) |
+| `shop/doze.hcl` | the same two modules; the containers `db` (Postgres), `cache` (Valkey) and `search` (Meilisearch); the `mailpit` service; two tasks; four apps (`echo` on UDP) |
 | `post/doze.hcl` | the stack `post`: two containers (Mailpit, ntfy), no module |
 | `*/doze.lock` | the module releases and downloads each stack is pinned to: committed |
 | `.prototools` | the pinned versions of bun, Go, node, Python and uv (`proto install`) |
@@ -69,11 +70,12 @@ and Python dependencies (the `install-*` tasks) and applies the SQL migrations (
   services (uv projects, linted by ruff); do not write repository tooling in Python.
 - Nothing in an example's code knows it runs under doze. A program reads its addresses from environment variables,
   and `doze.hcl` sets them as references (`module.kafka.address`, `app.catalog.url`), which also give the start order.
-- `shop` is a fixture: doze's own tests and measurements run against it. Before renaming its stack, a module label
-  (`db`, `cache`, `events`, `cloud`), an app or a port, find what reads it in the other repositories.
+- `shop` is a fixture: doze's own tests and measurements run against it. Before renaming its stack, a container or a
+  module (`db`, `cache`, `events`, `cloud`), an app or a port, find what reads it in the other repositories.
 - An example must work for someone who has only cloned it: no private hosts and no real credentials (the passwords
   in `doze.hcl` are local-only by design).
-- Each service of Market owns one Postgres schema and connects as its own role; a service never reads another's
+- Each service of Market owns one Postgres schema and connects as its own role (`market/postgres/roles.sql`: a change
+  there needs `doze reset postgres`, which deletes the data); a service never reads another's
   tables. Events between services are JSON on topics, with `market/platform/events` as the reference.
 - A change to what a stack does changes its read-me in the same pull request. British spelling in docs and UI text
   (fulfilment, organisation).
