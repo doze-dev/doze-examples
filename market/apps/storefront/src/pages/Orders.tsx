@@ -10,26 +10,31 @@ const label: Record<string, string> = {
   "out-for-delivery": "Out for delivery",
 };
 
+// The way an order goes when nothing is wrong, and what each step says before it happens.
+const STEPS = [
+  ["placed", "We have your order"],
+  ["paid", "Charging your card"],
+  ["packed", "Picking from the shelves"],
+  ["out-for-delivery", "On its way to you"],
+] as const;
+
 export function Orders() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   useEffect(() => void api.orders().then(setOrders), []);
   if (!orders) return null;
-  if (orders.length === 0) return <p className="muted">No orders yet.</p>;
+  if (orders.length === 0) return <div className="page"><h2>No orders yet</h2><p><a href="#/">Go shopping</a></p></div>;
   return (
-    <div className="narrow">
+    <div className="page">
       <h2>Your orders</h2>
-      <table>
-        <tbody>
-          {orders.map((o) => (
-            <tr key={o.id}>
-              <td><a href={`#/orders/${o.id}`}>{o.id.slice(0, 8)}</a></td>
-              <td>{new Date(o.created_at).toLocaleString()}</td>
-              <td><span className={`status ${o.status}`}>{label[o.status] ?? o.status}</span></td>
-              <td className="num">{pounds(o.total_pence)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="orders">
+        {orders.map((o) => (
+          <li key={o.id}>
+            <div><a href={`#/orders/${o.id}`}>Order {o.id.slice(0, 8)}</a><div className="muted">{new Date(o.created_at).toLocaleString()}</div></div>
+            <span className={`status ${o.status}`}>{label[o.status] ?? o.status}</span>
+            <span className="num">{pounds(o.total_pence)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -45,7 +50,7 @@ export function OrderPage({ id }: { id: string }) {
       try {
         const o = await api.order(id);
         setOrder(o);
-        if (!done(o.status)) timer = setTimeout(poll, 1000);
+        if (!done(o.status)) timer = setTimeout(poll, 400);
       } catch (e) {
         setError((e as Error).message);
       }
@@ -56,32 +61,42 @@ export function OrderPage({ id }: { id: string }) {
 
   if (error) return <p className="error">{error}</p>;
   if (!order) return null;
+  const failed = order.history?.find((h) => h.status === "payment-failed");
   return (
-    <div className="narrow">
-      <h2>Order {order.id.slice(0, 8)} <span className={`status ${order.status}`}>{label[order.status] ?? order.status}</span></h2>
-      <ol className="timeline">
-        {order.history?.map((h) => (
-          <li key={h.status + h.at}>
-            <strong>{label[h.status] ?? h.status}</strong> <span className="muted">{new Date(h.at).toLocaleTimeString()}</span>
-            {h.note && <div className="muted">{h.note}</div>}
+    <div className="page">
+      <section className={failed ? "track failed" : "track"} aria-live="polite">
+        <div>
+          <p>Order {order.id.slice(0, 8)}</p>
+          <h2>{failed ? "Your card was declined" : order.status === "out-for-delivery" ? "It’s on its way" : "Thank you. We’re on it."}</h2>
+        </div>
+        {failed ? (
+          <p>{failed.note}</p>
+        ) : (
+          <ol className="steps">
+            {STEPS.map(([status, waiting]) => {
+              const h = order.history?.find((h) => h.status === status);
+              return (
+                <li key={status} className={h ? "done" : undefined}>
+                  <strong>{label[status]}</strong>
+                  <span>{h ? h.note || new Date(h.at).toLocaleTimeString() : waiting}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {order.status === "out-for-delivery" && <a href={api.receiptUrl(order.id)} target="_blank">View your receipt</a>}
+      </section>
+      <ul className="lines">
+        {order.items?.map((i) => (
+          <li key={i.sku}>
+            <img src={api.imageUrl(i.sku)} alt="" />
+            <strong>{i.name}</strong>
+            <span className="muted">{i.qty} × {pounds(i.price_pence)}</span>
+            <span className="num">{pounds(i.price_pence * i.qty)}</span>
           </li>
         ))}
-      </ol>
-      <table>
-        <tbody>
-          {order.items?.map((i) => (
-            <tr key={i.sku}>
-              <td>{i.qty} × {i.name}</td>
-              <td className="num">{pounds(i.price_pence * i.qty)}</td>
-            </tr>
-          ))}
-          <tr className="total">
-            <td>Total, card ending {order.card_last4}</td>
-            <td className="num">{pounds(order.total_pence)}</td>
-          </tr>
-        </tbody>
-      </table>
-      {order.status === "out-for-delivery" && <p><a href={api.receiptUrl(order.id)} target="_blank">View receipt</a></p>}
+      </ul>
+      <div className="total"><span>Paid with card ending {order.card_last4}</span><span>{pounds(order.total_pence)}</span></div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type Basket, type User } from "./api";
+import { api, pounds, type Basket, type User } from "./api";
 import { Account } from "./pages/Account";
 import { BasketPage } from "./pages/Basket";
 import { OrderPage, Orders } from "./pages/Orders";
@@ -21,6 +21,7 @@ export const go = (route: string) => (location.hash = route);
 export function App() {
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null);
+  const [query, setQuery] = useState("");
   const [basket, setBasket] = useState<Basket>({ items: [], total_pence: 0 });
 
   const refresh = useCallback(async () => {
@@ -46,19 +47,31 @@ export function App() {
   else if (route === "/orders") page = <Orders />;
   else if (route.startsWith("/orders/")) page = <OrderPage id={route.slice("/orders/".length)} />;
   else if (route === "/account") page = <Account onSignedIn={refresh} />;
-  else page = <Shop basket={basket} setBasket={setBasket} signedIn={user !== null} />;
+  else page = <Shop basket={basket} setBasket={setBasket} signedIn={user !== null} query={query} />;
 
   return (
     <>
       <header>
         <a className="brand" href="#/">Market</a>
-        <span className="tagline">groceries at your door within the hour</span>
+        <input
+          className="search"
+          type="search"
+          aria-label="Search the shop"
+          placeholder="Search bread, bananas, coffee…"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (route !== "/") go("/");
+          }}
+        />
         <nav>
           {user ? (
             <>
               <a href="#/orders">Orders</a>
-              <a href="#/basket">Basket{count > 0 && <span className="badge">{count}</span>}</a>
-              <button className="link" onClick={signOut}>Sign out {user.name}</button>
+              <button className="link" onClick={signOut}>Sign out</button>
+              <a className="basket-button" href="#/basket">
+                Basket {count > 0 && <>{pounds(basket.total_pence)} <span className="badge" key={count}>{count}</span></>}
+              </a>
             </>
           ) : (
             <a href="#/account">Sign in</a>
