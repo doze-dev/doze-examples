@@ -1,0 +1,10 @@
+# Where Prometheus is. doze.hcl fills in the address.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: $PROMETHEUS_URL
+    isDefault: true
+    jsonData:
+      timeInterval: 15s

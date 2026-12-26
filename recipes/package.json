@@ -1,0 +1,24 @@
+{
+  "name": "doze-recipes",
+  "type": "module",
+  "private": true,
+  "description": "Tries every recipe: the clients an app would use, and the browser that takes the pictures",
+  "scripts": {
+    "try": "bun runner/run.ts",
+    "check": "bun runner/check.ts && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "^3.5.0",
+    "@nats-io/transport-node": "^3.5.0",
+    "@temporalio/client": "^1.28.0",
+    "@types/amqplib": "^0.10.7",
+    "@types/bun": "^1.4.4",
+    "@types/nodemailer": "^7.0.4",
+    "amqplib": "^2.4.5",
+    "mongodb": "^8.0.0",
+    "nodemailer": "^11.4.0",
+    "playwright": "1.65.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6"
+  }
+}
