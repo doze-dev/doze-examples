@@ -48,7 +48,7 @@ The same two values go into any other library. [The email guide](https://doze-de
 
 Each message is shown as its reader would see it, with the plain text and the source beside it.
 
-Your tests can ask the same address whether a message was sent: `/api/v1/search?query=to:ann@example.net` answers in JSON.
+Your tests can ask the same address whether a message was sent: `/api/v1/search?query=to:ann@example.net` answers in JSON. Use a new address in each test, such as `ann+${Date.now()}@example.net`, and no test finds another's mail.
 
 ## Good to know
 

@@ -27,6 +27,14 @@ ways:
 
 Sign in as `app`, with the password `app`. You can see every queue and what waits in it, take a message out to read it, and send one yourself.
 
+The page is only in images with `management` in their tag, such as `rabbitmq:4-management`. Plain `rabbitmq:4` is the broker alone.
+
+In a terminal, this lists the queues and how many messages wait in each. In a project called `shop`:
+
+```sh
+doze containers exec shop-rabbitmq rabbitmqctl list_queues
+```
+
 ## Good to know
 
 - **Messages survive a sleep** if the queue is durable and the message is persistent, as in production.

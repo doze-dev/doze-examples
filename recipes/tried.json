@@ -119,6 +119,15 @@
       "installed": "2.15.4"
     }
   },
+  "ntfy": {
+    "date": "2026-12-26",
+    "print": "d75576ba628fa95d",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "2.39.0"
+    }
+  },
   "ollama": {
     "date": "2026-12-26",
     "print": "38d9ea7114849166",

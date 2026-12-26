@@ -23,8 +23,9 @@ For a look inside, `doze connect db` opens `psql`, signed in. It uses the one in
 ## Good to know
 
 - **Your data** is in the volume `data`. It stays when Postgres sleeps, after `doze down`, and when the container is made again. `doze reset db` deletes it.
-- **The first start** creates the user and the database. The `ready` line waits until that is over, so your app isn't let in halfway.
+- **The first start** creates the user and the database. For that, the image runs a small server first, one with no network address, and then starts the real one. `ready` asks over `127.0.0.1`, where only the real one answers, so your app isn't let in halfway.
 - **User, password and database are read once**, while the volume is empty. If you change them later, the database keeps the old ones. [What to do then](https://doze-dev.com/docs/guides/databases/#the-user-and-password-are-read-once)
 - **It sleeps** two minutes after the last connection has closed, and the next connection wakes it. A database tool left open keeps it awake.
 - **With Postgres 17 or older** the volume's path is `/var/lib/postgresql/data`.
-- **For extensions**, take an image that has them, such as `pgvector/pgvector:pg18`, and leave the rest of the block as it is.
+- **For extensions**, change the image and leave the rest of the block as it is. `pgvector/pgvector:pg18` has vectors, `timescale/timescaledb:latest-pg18` time series, and `postgis/postgis:18-3.6` maps. Then run `CREATE EXTENSION vector;`, or `timescaledb`, or `postgis`. The volume's path is the same, as they are Postgres 18 too.
+- **The PostGIS image** is made for Intel and AMD computers only, not for Macs with Apple silicon.
