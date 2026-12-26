@@ -1,12 +1,11 @@
-# shop — the fixture stack.
+# shop — a small project with every kind of block.
 #
-# A small but real project that doze's own tests and measurements run against:
-# four Go programs, two modules and three containers, two of them shared with the
-# stack market, wired together by references.
+# Four Go programs, two modules, a download and three containers, two of them
+# shared with market, wired together by references. doze's own checks run against
+# it: before you rename a block or change a port, look for what reads it there.
 #
-#   doze up            from this directory
-#   doze up --var names=false    on a machine without `doze dns-setup`,
-#                                  or beside other stacks you must not disturb
+#   doze up                        from this directory
+#   doze up --var domains=false    everything on 127.0.0.1, without .doze names
 
 stack = "shop"
 
@@ -18,7 +17,7 @@ variable "domains" {
 
 defaults {
   sleep = "2m"
-  names      = var.domains
+  names = var.domains
 }
 
 # ── modules ───────────────────────────────────────────────────────────────
@@ -41,8 +40,8 @@ module aws "cloud" {
 
 # ── services and tasks ────────────────────────────────────────────────────
 
-# Something that is not in the registry: fetched once, pinned in doze.lock,
-# run from the archive. It sleeps when nothing is connected.
+# A program from its maker's release page: fetched once, pinned in doze.lock,
+# run from the archive. It sleeps when nothing is connected and nobody needs it.
 service "mailpit" {
   download = {
     mac       = "https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-darwin-arm64.tar.gz"
@@ -64,7 +63,8 @@ task "database" {
 }
 
 # Runs before the app that lists it, when it has never succeeded or its inputs
-# changed.
+# changed. It stands in for a migration and only counts the files: api makes its
+# own tables when it starts.
 task "migrate" {
   run    = "ls migrations/*.sql | wc -l"
   inputs = ["migrations/*.sql"]
@@ -117,9 +117,9 @@ container "cache" {
   url = "redis://$HOST:$PORT/1" # number 1 is shop's, 2 is market's
 }
 
-# Something with no module: any image, run by doze's containers engine. It
-# sleeps like everything else, and is search.shop.doze (127.0.0.1:7700 with
-# names off); its index is kept in a volume across `doze down`.
+# A container of shop's own, which no program here uses. It is search.shop.doze
+# (127.0.0.1:7700 without names), and the volume keeps its index when it sleeps
+# and after `doze down`.
 container "search" {
   image = "getmeili/meilisearch:v1.11"
   port  = 7700

@@ -1,8 +1,8 @@
-// api is the shop fixture's HTTP service. It does the least that makes doze's
+// api is shop's HTTP service. It does the least that makes doze's
 // behaviour visible: it reads and writes postgres, counts in valkey, and
 // publishes to kafka, logging one line per request.
 //
-// SHOP_FAIL=1 makes it exit 1 at startup, for exercising crash handling.
+// SHOP_FAIL=1 makes it exit 1 at startup, to see what doze does with a crash.
 package main
 
 import (
@@ -71,8 +71,8 @@ func main() {
 	}
 	log.Info("postgres connected")
 
-	// The kafka client connects lazily, so creating it does not wake the
-	// broker; the first order does.
+	// The kafka client connects lazily: the first order is what opens a
+	// connection. The broker is up before that, as doze.hcl names it for api.
 	events, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(os.Getenv("KAFKA_BROKERS"), ",")...),
 		kgo.AllowAutoTopicCreation(),

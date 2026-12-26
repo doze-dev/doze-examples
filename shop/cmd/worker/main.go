@@ -1,6 +1,7 @@
-// worker is the shop fixture's background consumer. It reads orders from
+// worker is shop's background consumer. It reads orders from
 // kafka and, for each one, queues a message on SQS and writes a receipt to S3.
-// Consuming is what keeps kafka awake; the first order is what wakes aws.
+// It has no port, so it runs until it is stopped, and kafka and aws stay awake
+// with it.
 package main
 
 import (
