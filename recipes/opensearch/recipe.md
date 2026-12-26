@@ -22,7 +22,7 @@ Give `OPENSEARCH_URL` to an OpenSearch library as its node. It's plain `http`, w
 
 ## Good to know
 
-- **It's a large program.** It takes a while to start and uses more memory than most recipes here, so sleeping helps. `sleep = "15m"` saves you from waiting for it too often.
+- **It's a large program.** It takes a while to start and uses over a gigabyte of memory while it's awake, so sleeping helps. `sleep = "15m"` saves you from waiting for it too often.
 - **`OPENSEARCH_JAVA_OPTS`** sets how much its Java part may take. Raise both numbers together if it runs out.
 - **Its security is off**, which is fine on your own computer. In production it asks for a user and speaks `https`, so let your code read both from its settings.
 - **Your documents** are in the volume `data`. They stay when it sleeps and when the container is made again. `doze reset opensearch` deletes them.

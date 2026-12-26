@@ -10,8 +10,7 @@ two things doze brings itself, a Kafka-compatible broker and the AWS APIs.
 |---|---|---|
 | [`market/`](market/) | An online grocer: nine programs in Go, Python and TypeScript, with Postgres, Valkey, a Kafka broker, S3, SQS and email | you want to see what doze does for a real project |
 | [`shop/`](shop/) | A smaller shop: four Go programs, on much the same services. doze's own checks run against it | you want to read a whole project in ten minutes |
-| [`recipes/`](recipes/) | A short `doze.hcl` for each of 25 databases, queues and tools | you have a project and need one more thing in it |
-| [`post/`](post/) | Two containers, a mailbox and a notification server, and no code | you want the smallest file that does something, with no languages to install |
+| [`recipes/`](recipes/) | A short `doze.hcl` for each of 26 databases, queues and tools | you have a project and need one more thing in it, or want the smallest file that does something, with no languages to install |
 
 ## Start one
 

@@ -1,8 +1,8 @@
 # doze-examples: rules for coding agents
 
 Projects to run with doze. Read the page of the example you change ([Market](market/README.md), [Shop](shop/README.md),
-[Post](post/README.md), [recipes](recipes/README.md)) and [CONTRIBUTING.md](CONTRIBUTING.md), which has the checks and
-the rules for a change. This file has only what those leave out.
+[recipes](recipes/README.md)) and [CONTRIBUTING.md](CONTRIBUTING.md), which has the checks and the rules for a change.
+This file has only what those leave out.
 
 ## The examples on this computer may be in use
 
