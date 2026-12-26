@@ -107,7 +107,8 @@ Kafka. Nobody connects to a program like that, so nothing could wake it. That is
 the fifth has no port, which means the same. Whatever they use stays up with them. `doze why catalog` tells you who is
 holding `catalog` awake.
 
-`doze sleep` puts everything to sleep at once, those too. Bring it all back with `doze wake`.
+`doze sleep` puts everything to sleep at once, those too. Bring it all back with `doze wake`. Opening the shop wakes only
+what the page needs: an order you place then stays at *placed*, as `payments` still sleeps.
 
 ## More to try
 
@@ -161,12 +162,14 @@ select * from identity.users;
 
 ## Change it
 
-Save a `.go` file and doze builds that service again and restarts it, and only that one. If it doesn't compile, the
-error is in `doze logs`. A change in `platform/` restarts all five Go programs. The Python services restart when you
-save, and Vite reloads the web shop by itself. `notifications` needs `doze restart notifications`.
+Save a `.go` file and doze builds that service again and restarts it, with the services that use it. If it doesn't
+compile, those stop, and `doze status` marks them ✗. `doze logs` has the error. Correct it, then type `doze up`.
+
+A change in `platform/` restarts all five Go programs. The Python services restart when you save, and Vite reloads the
+web shop by itself. `notifications` needs `doze restart notifications`.
 
 To change a table, add a file such as `services/orders/migrations/003_notes.sql`. The task `migrate-orders` runs it
-before `orders` starts the next time.
+and `orders` starts again.
 
 A program gets every address from an environment variable, and `doze.hcl` fills those in by naming another block:
 
@@ -207,18 +210,18 @@ To delete the data as well:
    doze down
    ```
 
-2. Delete the folder `market`.
-3. Delete the shared Postgres and Valkey, *with everything in them*:
+2. Delete the file `doze.hcl` in `market`, but not the folder yet. Market no longer asks for Postgres and Valkey then.
+3. Delete the two, *with everything in them*. doze asks whether to let Market go; answer `y`:
 
    ```sh
    doze containers rm -v postgres-18 valkey-9
    ```
 
-   doze refuses this while another project uses them, even one that is stopped. The folder has to go first because
-   Market counts as such a project too. It cannot see a project on a disk that is not connected right now, so connect
-   yours first.
+   doze refuses this while another project uses them, even one that is stopped. It cannot see a project on a disk that
+   is not connected right now, so connect yours first.
+4. Delete the folder `market`. If you made backups with `doze backup`, they are in `~/.doze/backups/market`.
 
-If another project does share them, leave out the last step and take only Market's part out of Postgres. Do that before
+If another project does share them, leave out step 3 and take only Market's part out of Postgres. Do that before
 `doze down`. After `doze connect postgres`, type:
 
 ```sql

@@ -1,6 +1,7 @@
 // api is shop's HTTP service. It does the least that makes doze's
-// behaviour visible: it reads and writes postgres, counts in valkey, and
-// publishes to kafka, logging one line per request.
+// behaviour visible: it reads and writes postgres, counts in valkey, publishes
+// to kafka and mails each order to the shop, logging one line per request.
+// The task migrate makes its tables.
 //
 // SHOP_FAIL=1 makes it exit 1 at startup, to see what doze does with a crash.
 package main
@@ -16,6 +17,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/smtp"
 	"net/url"
 	"os"
 	"strings"
@@ -24,23 +26,6 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
-
-const schema = `
-CREATE TABLE IF NOT EXISTS products (
-	id    text PRIMARY KEY,
-	name  text NOT NULL,
-	price integer NOT NULL
-);
-CREATE TABLE IF NOT EXISTS orders (
-	id         bigserial PRIMARY KEY,
-	product_id text NOT NULL REFERENCES products(id),
-	created_at timestamptz NOT NULL DEFAULT now()
-);
-INSERT INTO products (id, name, price) VALUES
-	('mug', 'Sleepy mug', 1200),
-	('cap', 'Night cap', 1850),
-	('sock', 'Bed socks', 990)
-ON CONFLICT (id) DO NOTHING;`
 
 type product struct {
 	ID    string `json:"id"`
@@ -65,8 +50,8 @@ func main() {
 		log.Error("open postgres", "err", err)
 		os.Exit(1)
 	}
-	if _, err := db.Exec(schema); err != nil {
-		log.Error("apply schema", "err", err)
+	if err := db.Ping(); err != nil {
+		log.Error("reach postgres", "err", err)
 		os.Exit(1)
 	}
 	log.Info("postgres connected")
@@ -89,7 +74,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	s := &server{log: log, db: db, cache: cache, events: events}
+	s := &server{log: log, db: db, cache: cache, events: events, smtp: os.Getenv("SMTP_ADDR")}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	mux.HandleFunc("GET /products", s.products)
@@ -110,6 +95,7 @@ type server struct {
 	db     *sql.DB
 	cache  *url.URL // redis://host:port/number
 	events *kgo.Client
+	smtp   string // host:port of the mail server
 }
 
 func (s *server) logged(next http.Handler) http.Handler {
@@ -191,7 +177,18 @@ func (s *server) createOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("published", "topic", "orders", "key", o.ID)
+	if err := s.mail(o); err != nil {
+		// The order is in: a mail that didn't go out doesn't undo it.
+		s.log.Warn("mail not sent", "order", o.ID, "err", err)
+	}
 	writeJSON(w, http.StatusCreated, o)
+}
+
+// mail tells the shop of an order. Mailpit takes it, and it goes no further.
+func (s *server) mail(o order) error {
+	const from, to = "api@shop.example", "orders@shop.example"
+	text := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: Order %d: %s\r\n\r\nPlease pack one %s.\r\n", from, to, o.ID, o.ProductID, o.ProductID)
+	return smtp.SendMail(s.smtp, nil, from, []string{to}, []byte(text))
 }
 
 // incr bumps a counter in valkey over a plain connection, in the database the

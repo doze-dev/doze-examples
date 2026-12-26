@@ -5,11 +5,11 @@
 # it: before you rename a block or change a port, look for what reads it there.
 #
 #   doze up                        from this directory
-#   doze up --var domains=false    everything on 127.0.0.1, without .doze names
+#   doze up --var names=false      everything on 127.0.0.1, without .doze names
 
 stack = "shop"
 
-variable "domains" {
+variable "names" {
   type        = bool
   default     = true
   description = "Publish <service>.shop.doze names. Off binds everything on 127.0.0.1."
@@ -17,7 +17,7 @@ variable "domains" {
 
 defaults {
   sleep = "2m"
-  names = var.domains
+  names = var.names
 }
 
 # ── modules ───────────────────────────────────────────────────────────────
@@ -40,8 +40,10 @@ module aws "cloud" {
 
 # ── services and tasks ────────────────────────────────────────────────────
 
-# A program from its maker's release page: fetched once, pinned in doze.lock,
-# run from the archive. It sleeps when nothing is connected and nobody needs it.
+# Catches the mail that api sends for each order. A program from its maker's
+# release page: fetched once, pinned in doze.lock, run from the archive. It sleeps
+# when nothing is connected and nobody needs it. `console` is its web page; it is
+# not at Mailpit's usual 8025, as market has that one.
 service "mailpit" {
   download = {
     mac       = "https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-darwin-arm64.tar.gz"
@@ -49,8 +51,9 @@ service "mailpit" {
     linux     = "https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-linux-amd64.tar.gz"
     linux_arm = "https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-linux-arm64.tar.gz"
   }
-  run  = "./mailpit --smtp $HOST:$PORT --listen $HOST:$((PORT + 1)) --database $DATA/mail.db"
-  port = 1025
+  run     = "./mailpit --smtp $HOST:$PORT --listen 127.0.0.1:8026 --database $DATA/mail.db"
+  port    = 1025
+  console = "http://127.0.0.1:8026"
 }
 
 # The shared Postgres starts with nothing of shop's in it: this makes shop's
@@ -62,12 +65,11 @@ task "database" {
   env    = { ADMIN_URL = "postgres://postgres:postgres@${container.db.address}/postgres?sslmode=disable" }
 }
 
-# Runs before the app that lists it, when it has never succeeded or its inputs
-# changed. It stands in for a migration and only counts the files: api makes its
-# own tables when it starts.
+# Makes the tables api works with. It runs before the app that lists it, when it
+# has never succeeded or its inputs changed, and runs each .sql file once.
 task "migrate" {
-  run    = "ls migrations/*.sql | wc -l"
-  inputs = ["migrations/*.sql"]
+  run    = "go run ./cmd/migrate"
+  inputs = ["migrations/*.sql", "cmd/migrate/*.go"]
   after  = [task.database]
   env    = { DATABASE_URL = container.db.url }
 }
