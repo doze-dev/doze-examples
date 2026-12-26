@@ -215,7 +215,8 @@ To delete the data as well:
    ```
 
    doze refuses this while another project uses them, even one that is stopped. The folder has to go first because
-   Market counts as such a project too.
+   Market counts as such a project too. It cannot see a project on a disk that is not connected right now, so connect
+   yours first.
 
 If another project does share them, leave out the last step and take only Market's part out of Postgres. Do that before
 `doze down`. After `doze connect postgres`, type:
