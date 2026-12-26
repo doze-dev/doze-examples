@@ -1,12 +1,11 @@
 # Market — groceries at your door within the hour.
 #
-# Seven services in Go, Python and TypeScript, a gateway and a web shop, on
-# Postgres, Redis, Kafka and AWS, all from this one file: no Docker to
-# install, no compose file, no scripts.
+# Seven services in Go, Python and TypeScript, a gateway and a web shop, with
+# their database, cache, topics, buckets and mailbox. README.md says what to try.
 #
 #   doze up                         from this directory
 #   doze task seed-catalog          once, to stock the shelves
-#   doze up --var names=false       on a machine without `doze dns-setup`
+#   doze up --var names=false       everything on 127.0.0.1, without .doze names
 
 stack = "market"
 
@@ -83,7 +82,7 @@ module kafka "kafka" {
   topic "payments.failed" { partitions = 3 }
 }
 
-# S3 and SQS behind one local endpoint; its console is on the next port (doze open --console aws).
+# S3 and SQS behind one local endpoint. To look inside: doze open --console aws.
 module aws "aws" {
   port = 4566
 
@@ -98,8 +97,8 @@ module aws "aws" {
   }
 }
 
-# Not in the registry: fetched once, pinned in doze.lock, run from the
-# archive. Catches every email; its web UI is the console.
+# Catches every email. A program from its maker's release page: fetched once,
+# pinned in doze.lock, run from the archive. `console` is its web page.
 service "mailpit" {
   download = {
     mac       = "https://github.com/axllent/mailpit/releases/download/v1.21.8/mailpit-darwin-arm64.tar.gz"
@@ -355,6 +354,7 @@ app "notifications" {
     KAFKA_BROKERS = module.kafka.address
     SMTP_ADDR     = service.mailpit.address
     # Written out, not app.storefront.url: a link in an email is no reason to keep the shop awake.
+    # It follows the variable, not the machine: without .doze names, start with --var names=false.
     STOREFRONT_URL = var.names ? "http://storefront.market.doze:5173" : "http://localhost:5173"
   }
 }

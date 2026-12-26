@@ -1,4 +1,4 @@
-// web is the shop fixture's frontend stand-in: one page, rendered on the
+// web is shop's front: one page, rendered on the
 // server from the api's product list. It exists so that one app depends on
 // another.
 package main

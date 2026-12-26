@@ -1,17 +1,15 @@
-# post — mail and notifications for local development, with no module at all.
+# post — mail and notifications, in two containers and nothing else.
 #
-# Two containers run by doze's containers engine: Mailpit catches the mail
-# your app sends, ntfy delivers push notifications to your phone or browser.
-# Both sleep when idle and wake on the first connection, like everything else
-# in a stack.
+# Mailpit is a mailbox for a program you are writing, ntfy shows notifications
+# in the browser. Both sleep when idle and wake on the first connection.
 #
-#   doze up            from this directory
-#   open http://mail.post.doze     Mailpit's inbox
-#   open http://push.post.doze     ntfy's web app
+#   doze up                     from this directory
+#   http://mail.post.doze       Mailpit's inbox
+#   http://push.post.doze       ntfy's web app
 #
-# A stack container has one `port` (its web port here). Mailpit's SMTP port
-# (1025) is reached from other containers by its name; from the Mac, by a
-# published port (`host_port`), when that comes.
+# `port` is Mailpit's web page. It takes mail by SMTP on 1025, which has no
+# block here, so doze does not lead there. A container can have more ports, each
+# in a block of its own, as in ../recipes/mailpit: port "web" { port = 8025 }.
 
 stack = "post"
 

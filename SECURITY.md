@@ -2,28 +2,33 @@
 
 ## Reporting a vulnerability
 
-Please report a vulnerability privately, through GitHub: open this repository's **Security** tab and choose
-**Report a vulnerability**. The report reaches the maintainers only, and we discuss and fix it with you there before
-anything is public.
+Report it privately, through GitHub: open this repository's **Security** tab and choose **Report a vulnerability**. Only
+the maintainers see the report. We work out the fix with you there before anything is public, so please do not open an
+issue or a pull request for it.
 
-Please do not open a public issue, pull request or discussion for a vulnerability.
+Tell us:
 
-A useful report says:
+- which example, and the commit you have;
+- the output of `doze version`, and the operating system;
+- the steps that show the problem, and what somebody could do with it.
 
-- what is affected (the doze version or commit, and the operating system);
-- how to reproduce it, as a series of steps or a small doze.hcl;
-- what an attacker could do with it.
+## What counts
 
-## What is in scope
+The examples run on a developer's computer, and people copy from them. The reports that matter most are about:
 
-doze runs on a developer's own machine. Of most concern is anything that lets someone other than that developer
-reach or control it: a service answering beyond the machine when it should not, a module or download that is not
-what the signed registry says it is, the root helpers that serve `.doze` names doing more than that, or the local
-certificate authority's key leaving the machine.
+- an example or a recipe that lets somebody else on the network reach it, or that opens more of the computer than it
+  says;
+- a download or an image that is not what its block says it is;
+- a mistake that becomes a hole when the code is copied into a real program.
 
-doze's local-development defaults are not vulnerabilities in themselves: for example, doze-cloud accepting any access
-key, or logging IAM refusals rather than enforcing them, until you switch either on.
+If the problem is in a program that an example uses, tell its repository:
+[doze](https://github.com/doze-dev/doze/security), [doze-broker](https://github.com/doze-dev/doze-broker/security),
+[doze-cloud](https://github.com/doze-dev/doze-cloud/security),
+[doze-containers](https://github.com/doze-dev/doze-containers/security), or the maker of the image.
+
+The passwords in the `doze.hcl` files are not a secret: they are for databases that only your own computer can reach.
+The AWS module takes any key, and Market's card payments are made up.
 
 ## Supported versions
 
-Fixes go into the latest release. doze is in beta; there are no long-term support branches yet.
+Fixes go to `main`. The examples have no releases.

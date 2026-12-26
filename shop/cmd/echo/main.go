@@ -1,6 +1,6 @@
-// echo is the shop fixture's UDP service: it sends every datagram back to
+// echo is shop's UDP service: it sends every datagram back to
 // whoever sent it. It exists so that the stack has a port that carries UDP,
-// which doze's checks reach by name from the Mac and from a container
+// which doze's checks reach by name from the computer and from a container
 // (echo.shop.doze:9000).
 package main
 

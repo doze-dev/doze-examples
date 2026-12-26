@@ -1,9 +1,10 @@
 # Recipes
 
-A block of `doze.hcl` for each database, queue and tool a project often needs, ready to copy. You read them best at
+A block of `doze.hcl` for each database, queue and tool a project often needs, ready to copy. They are easier to read at
 [doze-dev.com/recipes](https://doze-dev.com/recipes/), which is made from this folder.
 
-Each folder is one recipe, and its `doze.hcl` runs as it is:
+Each folder is one recipe, and its `doze.hcl` runs as it is. You need
+[doze](https://doze-dev.com/docs/start/install/), and nothing else for a container.
 
 ```sh
 cd recipes/postgres && doze up
@@ -14,11 +15,11 @@ cd recipes/postgres && doze up
 | File | What |
 |---|---|
 | `doze.hcl` | the tool as a container |
-| `installed/doze.hcl` | the same with the tool installed on your computer, where that makes sense |
-| `recipe.md` | at the top the facts (ports, login, what an app is given, the web page), below them the words |
+| `installed/doze.hcl` | the same with the tool installed on your computer, where that makes sense. Two recipes have only this one |
+| `recipe.md` | at the top the facts (ports, login, what an app is given, the web page), below them the explanation |
 | other files | what `doze.hcl` mounts, listed under `files` in `recipe.md` |
 | `try.ts` | how the recipe is tried: write something, read it back, fill the web page for its picture |
-| `picture.webp` | the tool's own web page, taken by the runner |
+| `picture.webp` | the tool's own web page, taken by the runner. Not every recipe has one |
 
 `runner/recipe.ts` says what each fact in `recipe.md` means.
 
@@ -33,17 +34,18 @@ once more, and opens the web page.
 cd recipes
 bun install
 bun run try postgres --engine FOLDER    # one recipe, or several, or none for all of them
-bun run try grafana --engine FOLDER --pictures   # and take its picture again
+bun run try mailpit --engine FOLDER --pictures   # and take its picture again
 bun run check                           # nothing is wrong or untried; starts nothing
 ```
 
 The runner uses a container engine and a data folder of its own, so your projects are left alone, and it deletes the
-images afterwards. `FOLDER` is a release of doze-containers, unpacked (its `libexec/doze-containers`), and
+images afterwards. `FOLDER` is the folder `libexec/doze-containers` in an unpacked
+[release of doze-containers](https://github.com/doze-dev/doze-containers/releases), doze's container engine, and
 `--doze FILE` is for another doze than the one on your `PATH`. For a tool that has to be
 installed, `--path FOLDER` says where the program is if it isn't on your `PATH`.
 
 A change to a block, to a file it mounts or to what an app is given needs a new try. A change to the words doesn't.
-Afterwards run `bun run recipes` in the website's repository, which copies them there.
+The maintainers copy the recipes to the website afterwards.
 
 ## Held back
 
