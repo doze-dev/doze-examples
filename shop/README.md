@@ -107,5 +107,5 @@ doze down
 ```
 
 Shop's part of the shared Postgres and Valkey is still there.
-[Market's page](../market/README.md#stop-it-or-remove-it) says how to remove those two containers, once no project uses
-them.
+[Market's page](../market/README.md#stop-it-or-remove-it) says how to remove those two containers, once no other
+project uses them. Do it before you delete the folder `shop`: delete its `doze.hcl` first, as there.
