@@ -34,6 +34,8 @@ compatible with; modules and containers are parts of the platform.
 | `shop/` | the fixture stack `shop`: four Go programs (`cmd/api`, `cmd/worker`, `cmd/web`, `cmd/echo`) and the one that makes its database (`cmd/database`), in one Go module |
 | `shop/doze.hcl` | the same two modules; the shared containers `db` (Postgres) and `cache` (Valkey), and `search` (Meilisearch); the `mailpit` service; three tasks; four apps (`echo` on UDP) |
 | `post/doze.hcl` | the stack `post`: two containers (Mailpit, ntfy), no module |
+| `recipes/<name>/` | a recipe: `doze.hcl` (and `installed/doze.hcl`), `recipe.md`, `try.ts`, and the picture of its web page |
+| `recipes/runner/`, `recipes/tried.json` | what tries the recipes, and the last time each one passed |
 | `*/doze.lock` | the module releases and downloads each stack is pinned to: committed |
 | `.prototools` | the pinned versions of bun, Go, node, Python and uv (`proto install`) |
 
@@ -51,6 +53,8 @@ cd market/services/notifications && bun install --frozen-lockfile && bun run bui
 cd market/apps/storefront && bun install --frozen-lockfile && bun run build          # tsc --noEmit, vite build
 cd market/services/fulfilment && uv sync --frozen && uv run --frozen ruff check      # and in recommendations
 cd market && doze up && doze task seed-catalog  # the real check; `--var names=false` binds on 127.0.0.1
+cd recipes && bun install --frozen-lockfile && bun run check   # nothing wrong or untried; starts nothing
+cd recipes && bun run try <name> --engine <folder>             # tries one, with an engine of its own
 cd shop && doze up                              # `--var domains=false` binds on 127.0.0.1
 ```
 
@@ -60,7 +64,10 @@ and Python dependencies (the `install-*` tasks) and applies the SQL migrations (
 ## Rules that will fail a review
 
 - Stacks live only here: no scratchpad stacks elsewhere. A stack made to try something, to reproduce a bug or to
-  show a feature is a change to `market` or `shop`, or a new folder here with its own `doze.hcl` and read-me.
+  show a feature is a change to `market` or `shop`, a recipe, or a new folder here with its own `doze.hcl` and read-me.
+- A recipe is published only if it passed its last try as it stands. After a change to its blocks or files, try it
+  again and commit `tried.json`; one that can't be tried says why under `held`. A block two recipes share is the same,
+  word for word, in both. `recipes/README.md` has the format. The website copies them (`bun run recipes` there).
 - Built binaries are never committed. `market/.gitignore` covers `.doze/` (doze's data, logs, state and
   `.doze/bin/`), `node_modules/`, `dist/`, `.venv/` and what a bare `go build` writes in a program's folder. A new Go
   program in Market needs its line there.

@@ -1,0 +1,214 @@
+{
+  "clickhouse": {
+    "date": "2026-12-26",
+    "print": "08925331c5fda47b",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "26.8.77.10"
+    }
+  },
+  "grafana": {
+    "date": "2026-12-26",
+    "print": "ac93c8eef1ff6bc4",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "Grafana 13.4.1, Prometheus 3.17.0"
+    }
+  },
+  "jaeger": {
+    "date": "2026-12-26",
+    "print": "ea1ea278a5af91cd",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "2.23.0"
+    }
+  },
+  "keycloak": {
+    "date": "2026-12-26",
+    "print": "d5b16590489f65ef",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "26.8.4"
+    }
+  },
+  "kvrocks": {
+    "date": "2026-12-26",
+    "print": "ffb3d9c3f24907e4",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "2.17.0"
+    }
+  },
+  "mailpit": {
+    "date": "2026-12-26",
+    "print": "ce598056cb1aa062",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "1.35.1",
+      "installed": "1.35.1"
+    }
+  },
+  "mariadb": {
+    "date": "2026-12-26",
+    "print": "447716e6131f41de",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "11.8.10"
+    }
+  },
+  "meilisearch": {
+    "date": "2026-12-26",
+    "print": "a6197e94d3f1f56b",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "1.60.2",
+      "installed": "1.60.2"
+    }
+  },
+  "memcached": {
+    "date": "2026-12-26",
+    "print": "78686e19d512f02d",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "1.6.47"
+    }
+  },
+  "mongo": {
+    "date": "2026-12-26",
+    "print": "757bb7aa19f88d27",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "8.0.40"
+    }
+  },
+  "mysql": {
+    "date": "2026-12-26",
+    "print": "db1a2b8502f07532",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "8.4.13"
+    }
+  },
+  "n8n": {
+    "date": "2026-12-26",
+    "print": "4b03797c7c1db809",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "3.7.6"
+    }
+  },
+  "nats": {
+    "date": "2026-12-26",
+    "print": "eb390eb10c056f80",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "2.15.4",
+      "installed": "2.15.4"
+    }
+  },
+  "ollama": {
+    "date": "2026-12-26",
+    "print": "38d9ea7114849166",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "installed": "0.40.26",
+      "container": "0.40.26"
+    }
+  },
+  "opensearch": {
+    "date": "2026-12-26",
+    "print": "78f26ba821e181e5",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "3.10.1"
+    }
+  },
+  "pgadmin": {
+    "date": "2026-12-26",
+    "print": "b4c87c106bfda2fe",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "9.20"
+    }
+  },
+  "postgres": {
+    "date": "2026-12-26",
+    "print": "5d90ed3f037878b8",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "18.7"
+    }
+  },
+  "qdrant": {
+    "date": "2026-12-26",
+    "print": "09ffc43194656d00",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "1.21.0"
+    }
+  },
+  "rabbitmq": {
+    "date": "2026-12-26",
+    "print": "ff5cd6773058491b",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "4.4.2"
+    }
+  },
+  "redis": {
+    "date": "2026-12-26",
+    "print": "0485d87681040e05",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "8.12.2"
+    }
+  },
+  "redis-insight": {
+    "date": "2026-12-26",
+    "print": "a8c0c4e833c37978",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "3.12.0"
+    }
+  },
+  "temporal": {
+    "date": "2026-12-26",
+    "print": "973c758adae3f093",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "Temporal Server 1.33.0",
+      "installed": "Temporal Server 1.33.0"
+    }
+  },
+  "valkey": {
+    "date": "2026-12-26",
+    "print": "5e31bd30b86cc21e",
+    "doze": "doze preview (darwin/arm64, module protocol 2)",
+    "engine": "29.0.0-doze.0.1.11",
+    "ways": {
+      "container": "9.2.2"
+    }
+  }
+}
