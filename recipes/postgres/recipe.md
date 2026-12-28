@@ -28,4 +28,4 @@ For a look inside, `doze connect db` opens `psql`, signed in. It uses the one in
 - **It sleeps** two minutes after the last connection has closed, and the next connection wakes it. A database tool left open keeps it awake.
 - **With Postgres 17 or older** the volume's path is `/var/lib/postgresql/data`.
 - **For extensions**, change the image and leave the rest of the block as it is. `pgvector/pgvector:pg18` has vectors, `timescale/timescaledb:latest-pg18` time series, and `postgis/postgis:18-3.6` maps. Then run `CREATE EXTENSION vector;`, or `timescaledb`, or `postgis`. The volume's path is the same, as they are Postgres 18 too.
-- **The PostGIS image** is made for Intel and AMD computers only, not for Macs with Apple silicon.
+- **The PostGIS image** is made for Intel and AMD processors only. On a Mac with Apple silicon, add `platform = "linux/amd64"` to the block. It then runs through Apple's Rosetta, which [you install once](https://doze-dev.com/docs/containers/run-and-build/#images-for-another-processor).
